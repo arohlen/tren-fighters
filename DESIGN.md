@@ -58,11 +58,11 @@ After a wall jump, touch the ground or jump from another wall before reusing tha
 
 Keep active play HUD-free. Show no names, scores, ammo counters, timer or health bars. Use distinct player colors, thick rounded limbs, flexible spines, oversized circular heads, static white eyes, small rounded hands and feet, and subtle ground shadows. No facial expressions.
 
-Blend procedural poses without delaying input. Include breathing, weight shifts, leaning strides, jump crouch and extension, velocity-driven falling, landing compression, braced wall slides, torso rotation on punches, counterbalanced kicks and weapon grips. Accessories follow movement and fly off on death. Offer sunglasses, cowboy hat, Viking helmet, headband, top hat, crown, beanie and mohawk.
+Blend procedural poses without delaying input. Include breathing, weight shifts, leaning strides, jump crouch and extension, velocity-driven falling, landing compression, braced wall slides, torso rotation on punches, counterbalanced kicks and weapon grips. Keep bodies flat-colored with bare rounded hands and feet. Loose props tumble independently on death, while beards, ears and other attached features follow the ragdoll. Offer Classic and 15 gym personalities in the Locker Room. Keep movement, collision shapes and grips identical. Reserve the striped tam for converted fighters.
 
 Use colorful layered vector-style backgrounds with gradients, lighting, parallax and clear foreground contrast. Add dust, sparks, cartoon explosions, shockwaves, impact lines, brief hit-stop and subtle screen shake. Let each player reduce flashes and shake and disable cartoon blood splashes and temporary stains (on by default).
 
-Use comedic bonks, squeaks, pickup cues, dramatic impacts and victory jingles with adjustable effects volume. Defer music. The static main menu offers Local Play, Host LAN Game, Join LAN Game, Customize, Settings and Quit.
+Use comedic bonks, squeaks, pickup cues, dramatic impacts and victory jingles with adjustable effects volume. Defer music. The static main menu offers Local Play, Host LAN Game, Join LAN Game, Locker Room, Settings and Quit.
 
 ## Platform
 

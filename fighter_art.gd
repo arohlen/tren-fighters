@@ -1,47 +1,88 @@
 extends RefCounted
 
-const EDGE := Color("15162f")
-const TRIM := Color("303352")
+const Gear = preload("res://accessory.gd")
+const EDGE := Color("100f26")
+# Enlarged previews draw in screen pixels so the antialias fringe stays one pixel.
+var actor: Node2D
+var zoom: float
+var facing: float
+var jiggle_time: float
 
-static func capsule(c: Node2D,a: Vector2,b: Vector2,width: float,tint: Color):
+func _init(fighter):
+	actor = fighter
+	zoom = fighter.scale.x
+	facing = fighter.facing
+	jiggle_time = fighter.jiggle_time
+
+func draw_circle(center: Vector2, radius: float, color: Color, filled:=true, width:=-1.0, aa:=true):
+	actor.draw_circle(center*zoom,radius*zoom,color,filled,-1.0 if filled else width*zoom,aa)
+
+func draw_arc(center: Vector2, radius: float, start: float, end: float, steps: int, color: Color, width: float, aa: bool):
+	actor.draw_arc(center*zoom,radius*zoom,start,end,steps*2,color,width*zoom,aa)
+
+func draw_line(a: Vector2, b: Vector2, color: Color, width: float, aa: bool):
+	actor.draw_line(a*zoom,b*zoom,color,width*zoom,aa)
+
+func draw_rect(rect: Rect2, color: Color):
+	actor.draw_rect(Rect2(rect.position*zoom,rect.size*zoom),color)
+
+func draw_polyline(points: PackedVector2Array, color: Color, width: float, aa: bool):
+	actor.draw_polyline(Transform2D.IDENTITY.scaled(Vector2.ONE*zoom)*points,color,width*zoom,aa)
+
+func draw_colored_polygon(points: PackedVector2Array, color: Color):
+	actor.draw_colored_polygon(Transform2D.IDENTITY.scaled(Vector2.ONE*zoom)*points,color)
+
+static func capsule(c,a: Vector2,b: Vector2,width: float,tint: Color):
 	c.draw_line(a,b,tint,width,true)
-	c.draw_circle(a,width*0.5,tint,true,-1,true)
-	c.draw_circle(b,width*0.5,tint,true,-1,true)
+	c.draw_circle(a,width/2,tint,true,-1,true)
+	c.draw_circle(b,width/2,tint,true,-1,true)
 
-static func head(c: Node2D,center: Vector2,tint: Color,face: float):
-	c.draw_circle(center,12.5,EDGE,true,-1,true)
-	c.draw_circle(center,11.1,tint.darkened(0.27),true,-1,true)
-	c.draw_circle(center+Vector2(0,-1.25),9.95,tint,true,-1,true)
-	c.draw_arc(center+Vector2(0,-1),8.35,3.55,4.52,12,tint.lightened(0.46),1.35,true)
+static func head(c,center: Vector2,tint: Color,face: float):
+	c.draw_circle(center,12,EDGE,true,-1,true)
+	c.draw_circle(center,11,tint,true,-1,true)
 	for x in [1.5,7.0]:
 		var eye := center+Vector2(x*face,-0.5)
-		capsule(c,eye-Vector2(0,0.7),eye+Vector2(0,0.7),5.0,tint.darkened(0.54))
-		capsule(c,eye-Vector2(0,0.9),eye+Vector2(0,0.55),3.7,Color.WHITE)
+		capsule(c,eye-Vector2(0,0.65),eye+Vector2(0,0.75),4.8,tint.darkened(0.42))
+		capsule(c,eye-Vector2(0,0.8),eye+Vector2(0,0.55),3.7,Color.WHITE)
 
-static func torso(c: Node2D,hip: Vector2,spine: Vector2,chest: Vector2,tint: Color):
-	capsule(c,hip,spine,13,EDGE)
-	capsule(c,spine,chest,15,EDGE)
-	capsule(c,hip,spine,10.3,tint.darkened(0.21))
-	capsule(c,spine,chest,12.3,tint.darkened(0.21))
-	capsule(c,hip+Vector2(-1,0),spine+Vector2(-1,0),8,tint)
-	capsule(c,spine+Vector2(-1,0),chest+Vector2(-1,0),10,tint)
-	var across := (spine-hip).normalized().orthogonal()*4.6
-	var belt := hip.lerp(spine,0.23)
-	capsule(c,belt-across,belt+across,3.5,TRIM)
-	c.draw_circle(belt,1.35,tint.lightened(0.65),true,-1,true)
+static func torso(c,hip: Vector2,neck: Vector2,tint: Color,look: int):
+	var spine := hip.lerp(neck,0.48)-Vector2(2*c.facing,0)
+	var chest := spine.lerp(neck,0.65)
+	var wide := look in [Gear.NATURAL,Gear.SKIPPER]
+	var width := 17.0 if wide else 10.5
+	capsule(c,hip,spine,11.5,EDGE)
+	capsule(c,spine,neck,width+2,EDGE)
+	capsule(c,hip,spine,9.5,tint)
+	capsule(c,spine,neck,width,tint)
+	if wide:
+		var reach := 12.0 if look==Gear.SKIPPER else 10.0
+		for side in [-1,1]:
+			var shoulder := chest+Vector2(side*reach,2)
+			c.draw_circle(shoulder,9,EDGE,true,-1,true)
+			c.draw_circle(shoulder,8,tint,true,-1,true)
+		capsule(c,chest+Vector2(-reach,2),chest+Vector2(reach,2),12,tint)
+		for side in [-1,1]:
+			var pec := chest+Vector2(side*5,4)
+			c.draw_circle(pec,6,tint,true,-1,true)
+			c.draw_arc(pec,5.6,0.42,2.72,12,tint.darkened(0.32),1.25,true)
+	elif look==Gear.BULK:
+		var belly := hip+Vector2(5*c.facing,-5+c.jiggle_time*8*sin(c.jiggle_time*32))
+		c.draw_circle(belly,13,EDGE,true,-1,true)
+		c.draw_circle(belly,12,tint,true,-1,true)
+		c.draw_circle(belly+Vector2(c.facing*7,1),1.5,tint.darkened(0.45),true,-1,true)
 
-static func limb(c: Node2D,root: Vector2,joint: Vector2,tip: Vector2,tint: Color,foot: Vector2):
-	var leg := foot!=Vector2.ZERO
-	var width := 7.6 if leg else 6.7
-	var axis := (tip-joint).normalized()
-	var cuff := tip-axis*minf(6.0,joint.distance_to(tip)*0.6)
-	var end := tip+foot
-	capsule(c,root,joint,width+2.6,EDGE)
-	capsule(c,joint,tip,width+2.6,EDGE)
-	capsule(c,tip,end,11,EDGE)
-	capsule(c,root,joint,width,tint.darkened(0.12))
-	capsule(c,joint,tip,width,tint)
-	capsule(c,cuff-axis*0.8,cuff+axis*0.8,width+0.6,TRIM)
-	capsule(c,tip,end,8.4,tint.darkened(0.28))
-	capsule(c,tip+Vector2(0,-0.9),end+Vector2(0,-0.9),6.6,tint)
-	c.draw_circle(end+Vector2(-1,-2),1.05,tint.lightened(0.52),true,-1,true)
+static func limb(c,a: Vector2,joint: Vector2,b: Vector2,tint: Color,leg: bool,look: int):
+	var width := 7.0
+	if look==Gear.SKIPPER:
+		width = 3.2 if leg else 11.0
+	elif not leg and look in [Gear.NATURAL,Gear.POWER]:
+		width = 9
+	var radius := 4.1 if leg else 4.6
+	capsule(c,a,joint,width+1.8,EDGE)
+	capsule(c,joint,b,width+1.8,EDGE)
+	c.draw_circle(b,radius+0.9,EDGE,true,-1,true)
+	capsule(c,a,joint,width,tint)
+	capsule(c,joint,b,width,tint)
+	c.draw_circle(b,radius,tint,true,-1,true)
+	if not leg and look in [Gear.NATURAL,Gear.SKIPPER,Gear.POWER]:
+		c.draw_circle(a.lerp(joint,0.58),6.8,tint,true,-1,true)

@@ -10,7 +10,7 @@ var previous := [0,0,0,0]
 const COLORS = [Color("35f5cf"),Color("ff596f"),Color("ffd358"),Color("9fb5ff")]
 const NAMES = ["MINT","CORAL","GOLD","IRIS"]
 const MAPS = ["ROOFTOPS","FACTORY","SKY HIGH","WAREHOUSE","VOLCANO"]
-const LOOKS = ["Classic","Headband","Sunglasses","Cowboy hat","Viking helmet","Top hat","Crown","Beanie","Mohawk"]
+const LOOKS = Fighter.Gear.NAMES
 var hazards := true
 var terrain := preload("res://terrain.gd").new()
 var practice := true
@@ -208,6 +208,7 @@ func pickup_nearest(p):
 			return
 
 func attack_with(w):
+	w.holder.halo_time = 0.3
 	if w.kind == K.NUGGET:
 		conversion.pulse(w.holder)
 		return
@@ -310,6 +311,9 @@ func eliminate(fighter):
 		if multiplayer.is_server():
 			sfx.play(&"impact")
 	fighter.dead = true
+	for survivor in players:
+		if not survivor.dead and survivor.look == Fighter.Gear.TREN:
+			survivor.heat = mini(3,survivor.heat+1)
 	fighter.hide()
 	fighter.collision_layer = 0
 	fighter.collision_mask = 0
@@ -317,13 +321,11 @@ func eliminate(fighter):
 	doll.position = fighter.position
 	add_child(doll)
 	doll.build(fighter)
-	if fighter.look:
-		var hat := preload("res://accessory.gd").new()
-		hat.style = fighter.look
-		hat.position = fighter.position-Vector2(0,65)
-		hat.linear_velocity = fighter.velocity*0.4+Vector2(-150*fighter.facing,-310)
-		hat.angular_velocity = 9*fighter.facing
-		add_child(hat)
+	var pieces: Array = Fighter.Gear.LOOSE.get(fighter.look,[])
+	for i in pieces.size():
+		var prop := Fighter.Gear.new()
+		prop.launch(fighter,pieces[i],i)
+		add_child(prop)
 
 func summon(p,kind):
 	if p.dead or p.stun>0:

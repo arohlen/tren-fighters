@@ -104,7 +104,7 @@ func title(note):
 	panel = art
 	var actions := [lan.setup.bind("local"),lan.setup.bind("host"),lan.setup.bind("join"),
 		lan.setup.bind("custom"),get_node("/root/Settings").open_menu,get_tree().quit]
-	var titles := ["Local Play","Host LAN Game","Join LAN Game","Customize","Settings","Quit"]
+	var titles := ["Local Play","Host LAN Game","Join LAN Game","Locker Room","Settings","Quit"]
 	for i in titles.size():
 		var item = button(titles[i],76,245+i*64,338,actions[i],i==0)
 		item.custom_minimum_size.y = 51
@@ -125,6 +125,61 @@ func save_looks():
 	else:
 		notice("Could not save your choices.")
 
+func locker_seat(i: int):
+	var x := 34+i*260
+	var card := Panel.new()
+	card.position = Vector2(x,111)
+	card.size = Vector2(244,392)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("1c1e3b")
+	style.set_corner_radius_all(9)
+	style.border_width_top = 4
+	card.add_theme_stylebox_override("panel",style)
+	panel.add_child(card)
+	var seat = label("P%d" % (i+1),x+15,135,18)
+	var name_field = field("",x+53,125,176,10)
+	name_field.placeholder_text = "Player %d" % (i+1)
+	var actor := preload("res://fighter.gd").new()
+	actor.preview = true
+	actor.position = Vector2(x+122,352)
+	actor.scale = Vector2.ONE*2.08
+	actor.collision_layer = 0
+	actor.collision_mask = 0
+	var floor_line := ColorRect.new()
+	floor_line.position = actor.position-Vector2(49,1)
+	floor_line.size = Vector2(98,3)
+	panel.add_child(floor_line)
+	panel.add_child(actor)
+	var count = label("",x+91,362,14,SOFT)
+	count.size.x = 62
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var choice := option(lan.Stage.LOOKS,x+15,394,214)
+	var color := option(lan.Stage.NAMES,x+15,443,214)
+	rows.append([name_field,color,choice])
+	var saved = prefs.looks[i]
+	name_field.text = saved[0]
+	color.select(saved[1])
+	choice.select(saved[2])
+	var preview := func(_index):
+		actor.ink = lan.Stage.COLORS[color.selected]
+		actor.look = choice.selected
+		style.border_color = actor.ink
+		seat.add_theme_color_override("font_color",actor.ink)
+		floor_line.color = actor.ink
+		color.add_theme_color_override("font_color",actor.ink)
+		count.text = "%02d / %02d" % [choice.selected+1,choice.item_count]
+		actor.queue_redraw()
+	color.item_selected.connect(preview)
+	choice.item_selected.connect(preview)
+	preview.call(0)
+	for direction in [-1,1]:
+		var cycle := func():
+			choice.select(posmod(choice.selected+direction,choice.item_count))
+			preview.call(0)
+		var arrow = button("‹" if direction<0 else "›",x+(14 if direction<0 else 192),247,38,cycle)
+		arrow.add_theme_font_size_override("font_size",26)
+		arrow.tooltip_text = "Previous personality" if direction<0 else "Next personality"
+
 func browser(note):
 	clear()
 	rows.clear()
@@ -135,16 +190,23 @@ func browser(note):
 	box(Rect2(94,57,1092,606))
 	label("TREN FIGHTERS",34,25,17,MINT)
 	var mode: String = lan.page
-	var custom := mode=="custom"
-	label({"local":"Local Play","host":"Host LAN Game","join":"Join LAN Game","custom":"Customize"}.get(mode,"Match setup"),34,49,38)
+	label({"local":"Local Play","host":"Host LAN Game","join":"Join LAN Game","custom":"Locker Room"}.get(mode,"Match setup"),34,49,38)
 	button("Back",890,35,165,lan.cancel_setup)
+	if mode=="custom":
+		for i in 4:
+			locker_seat(i)
+		label("GYM PERSONALITY",34,527,17,MINT)
+		label("Choose a look and color for each player. All fighters have the same hitbox.",34,553,16,SOFT)
+		button("Save",812,531,246,save_looks,true).grab_focus()
+		status = label(note,340,525,16,Color("ffd477"))
+		return
 	label("This computer",34,120,23)
-	label("Choose a default name, color and accessory for each player." if custom else ("Two can share a keyboard. For 3–4 players, add a pad per extra seat." if mode=="local" else "Keyboard + mouse for one fighter. Add a controller per extra seat."),34,158,15,SOFT)
+	label("Two can share a keyboard. For 3–4 players, add a pad per extra seat." if mode=="local" else "Keyboard + mouse for one fighter. Add a controller per extra seat.",34,158,15,SOFT)
 	var seats := option(["1 player","2 players","3 players","4 players"],35,195,150)
-	seats.visible = not custom
+	label("GYM PERSONALITY",348,211,14,SOFT)
 	for i in 4:
 		var y := 250+i*49
-		var row := [field("",34,y,175,10),option(lan.Stage.NAMES,220,y,135),option(lan.Stage.LOOKS,366,y,180)]
+		var row := [field("",34,y,157,10),option(lan.Stage.NAMES,201,y,137),option(lan.Stage.LOOKS,348,y,207)]
 		row[0].placeholder_text = "Player "+str(i+1)
 		var saved = prefs.looks[i]
 		row[0].text = saved[0]
@@ -154,27 +216,6 @@ func browser(note):
 			node.visible = i==0
 		rows.append(row)
 	seats.item_selected.connect(show_rows)
-	if custom:
-		show_rows(3)
-		for i in 4:
-			var actor := preload("res://fighter.gd").new()
-			actor.position = Vector2(665+i*106,363)
-			actor.scale = Vector2.ONE*2.35
-			actor.collision_layer = 0
-			actor.collision_mask = 0
-			panel.add_child(actor)
-			var row = rows[i]
-			var preview := func(_index):
-				actor.ink = lan.Stage.COLORS[row[1].selected]
-				actor.look = row[2].selected
-				actor.queue_redraw()
-			row[1].item_selected.connect(preview)
-			row[2].item_selected.connect(preview)
-			preview.call(0)
-			label("P"+str(i+1),650+i*106,389,18,SOFT)
-		button("Save",34,483,511,save_looks,true).grab_focus()
-		status = label(note,34,550,16,Color("ffd477"))
-		return
 	if mode=="local":
 		seats.select(1)
 		show_rows(1)

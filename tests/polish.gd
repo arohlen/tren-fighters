@@ -29,10 +29,18 @@ func run():
 	check(cues.back()==&"menu_select","menu selection audio")
 	lan.main_menu()
 	lan.setup("custom")
+	const Gear = preload("res://accessory.gd")
+	check(ui.rows.size()==4 and ui.rows[0][2].item_count==16 and Gear.RASTA_TAM==16,"full gym roster without the conversion tam")
 	var row = ui.rows[0]
+	var arrows = ui.panel.get_children().filter(func(node): return node is Button and node.text in ["‹","›"])
+	row[2].select(0)
+	arrows[0].pressed.emit()
+	check(row[2].selected==Gear.SPOTTER,"Locker Room wraps to the last personality")
+	arrows[1].pressed.emit()
+	check(row[2].selected==Gear.CLASSIC,"Locker Room wraps to Classic")
 	row[0].text = "Nova"
 	row[1].select(2)
-	row[2].select(6)
+	row[2].select(Gear.SPOTTER)
 	ui.save_looks()
 	prefs.open_menu()
 	prefs.next_tick = 0
@@ -55,7 +63,7 @@ func run():
 	lan.setup("local")
 	ui.host_pressed(true)
 	var a = game.arena
-	check(a.names[0]=="Nova" and a.players[0].look==6 and a.colors[0]==a.COLORS[2],"custom appearance reaches local match")
+	check(a.names[0]=="Nova" and a.players[0].look==Gear.SPOTTER and a.colors[0]==a.COLORS[2],"custom appearance reaches local match")
 	var fx = a.fx
 	var before = a.get_child_count()
 	a.ring(Vector2(640,350),120,Color.WHITE)

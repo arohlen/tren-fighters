@@ -18,7 +18,7 @@ func run():
 		lan.toggle_ready()
 		print("HOST LISTENING")
 	else:
-		lan.join_game("127.0.0.1",[["Gamma",0,6],["Delta",1,0]])
+		lan.join_game("127.0.0.1",[["Gamma",0,15],["Delta",1,0]])
 	var start := Time.get_ticks_msec()
 	var joined := false
 	var jumped := false
@@ -43,7 +43,7 @@ func run():
 		ticks += 1
 		if ticks==1:
 			print("PASS four seats ",lan.active)
-			if game.arena.colors[0]==game.arena.colors[2] or game.arena.players[2].look!=6:
+			if game.arena.colors[0]==game.arena.colors[2] or game.arena.players[2].look!=15:
 				quit(1)
 				return
 		if not server and ticks in [15,25]:

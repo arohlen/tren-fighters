@@ -17,7 +17,7 @@ func _ready():
 		actor.scale = Vector2.ONE*4.4
 		actor.facing = 1 if i==0 else -1
 		actor.ink = Mint if i==0 else Coral
-		actor.look = 1 if i==0 else 6
+		actor.look = Fighter.Gear.BRO if i==0 else Fighter.Gear.OLD_SCHOOL
 		actor.anim = Fighter.Strike.PUNCH if i==0 else Fighter.Strike.KICK
 		actor.wind = 0.095
 		actor.lean = 6 if i==0 else -4

@@ -4,6 +4,88 @@ func _initialize():
 	capture.call_deferred()
 
 func capture():
+	if "--locker" in OS.get_cmdline_user_args():
+		change_scene_to_file("res://main.tscn")
+		await scene_changed
+		await locker_frame("title")
+		var lan = current_scene.lan
+		lan.setup("custom")
+		var ui = lan.screen
+		for i in 4:
+			var choice = ui.rows[i][2]
+			choice.select([1,5,10,13][i])
+			choice.item_selected.emit(choice.selected)
+		await locker_frame("locker")
+		lan.main_menu()
+		lan.setup("local")
+		ui.rows[0][2].select(5)
+		await locker_frame("local")
+		lan.main_menu()
+		ui.hide()
+		var backdrop := ColorRect.new()
+		backdrop.size = Vector2(1280,720)
+		backdrop.color = Color("101127")
+		root.add_child(backdrop)
+		var roster := []
+		for i in lan.Stage.LOOKS.size():
+			var actor = lan.Stage.Fighter.new()
+			roster.append(actor)
+			actor.preview = true
+			actor.ink = lan.Stage.COLORS[(i+i/4)%4]
+			actor.look = i
+			actor.position = Vector2(160+320*(i%4),141+180*(i/4))
+			actor.scale = Vector2.ONE*1.52
+			actor.collision_layer = 0
+			actor.collision_mask = 0
+			backdrop.add_child(actor)
+			var caption := Label.new()
+			caption.position = actor.position+Vector2(-150,6)
+			caption.size.x = 300
+			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			caption.text = lan.Stage.LOOKS[i]
+			caption.add_theme_font_size_override("font_size",18)
+			backdrop.add_child(caption)
+		await locker_frame("roster")
+		const Gear = preload("res://accessory.gd")
+		roster[Gear.PROTEIN].flash = 0.1
+		roster[Gear.BULK].was_falling = true
+		roster[Gear.TREN].heat = 3
+		roster[Gear.INFLUENCER].celebrate()
+		roster[Gear.NATURAL].strike(lan.Stage.Fighter.Strike.PUNCH)
+		await create_timer(0.16).timeout
+		await locker_frame("reactions")
+		for i in roster.size():
+			var actor = roster[i]
+			actor.scale = Vector2.ONE
+			actor.facing = -1
+			actor.stride = 0.9
+			actor.phase = 0.9+i*0.35
+			actor.lean = -6
+			actor.queue_redraw()
+		await locker_frame("game-size")
+		backdrop.queue_free()
+		var game = current_scene
+		game.set_physics_process(false)
+		game.replace_stage(true,0)
+		var arena = game.arena
+		arena.set_physics_process(false)
+		arena.fx.camera.enabled = false
+		root.get_node("Settings").blood = false
+		root.canvas_transform = Transform2D(0.0,Vector2(2,2),0.0,Vector2(-640,-670))
+		for i in 2:
+			var p = arena.players[i]
+			p.position = Vector2(510+i*260,590)
+			p.look = [Gear.SARM,Gear.BRO][i]
+			p.queue_redraw()
+		await locker_frame("before-drop")
+		for p in arena.players:
+			arena.eliminate(p)
+		await create_timer(0.24).timeout
+		await locker_frame("after-drop")
+		current_scene.queue_free()
+		await create_timer(0.3).timeout
+		quit()
+		return
 	if "--polish" in OS.get_cmdline_user_args():
 		change_scene_to_file("res://main.tscn")
 		await scene_changed
@@ -48,7 +130,7 @@ func capture():
 				game.replace_stage(false,i)
 				game.arena.terrain.advance(7 if i==4 else 4)
 				for j in 4:
-					game.arena.players[j].look = (4*i+j)%9
+					game.arena.players[j].look = (4*i+j)%game.arena.LOOKS.size()
 					game.arena.players[j].queue_redraw()
 			await process_frame
 			await RenderingServer.frame_post_draw
@@ -142,6 +224,11 @@ func capture():
 		arena.players[0].step(1.0/120,1 if i>25 else 0,false,false)
 		arena.players[1].step(1.0/120,-1 if i>32 else 0,false,i==23)
 	await save_frame()
+
+func locker_frame(name):
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://.godot/"+name+".png")
 
 func save_frame(name := "preview"):
 	await RenderingServer.frame_post_draw

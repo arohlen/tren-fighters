@@ -26,19 +26,28 @@ func run():
 		var a = game.arena
 		var t = a.terrain
 		for i in 4:
-			a.players[i].look = (layout*4+i)%9
+			a.players[i].look = (layout*4+i)%a.LOOKS.size()
 		for tick in 20:
 			await physics_frame
 			a._physics_process(1.0/120)
+		check(a.players.all(func(p): return p.collider.shape.size==Vector2(26,64)),"cosmetics preserve hitboxes "+a.MAPS[layout])
 		check(t.elapsed==0 and a.players.all(func(p): return p.is_on_floor() and not p.dead),"safe spawns "+a.MAPS[layout])
 		a.hazards = true
 		var p = a.players[0]
 		match layout:
 			0:
 				var count = a.get_child_count()
-				p.look = 7
+				p.look = a.Fighter.Gear.RAT
+				a.players[1].look = a.Fighter.Gear.TREN
 				a.eliminate(p)
-				check(a.get_child_count()==count+2,"accessory separates from ragdoll")
+				check(a.get_child_count()==count+1,"rat features stay attached")
+				check(a.get_child(-1).tail != null and a.players[1].heat==1,"tail follows the ragdoll and the surviving goblin heats up")
+				a.players[2].look = a.Fighter.Gear.SARM
+				a.eliminate(a.players[2])
+				var hair = a.get_child(-2)
+				var bud = a.get_child(-1)
+				check(hair.part==a.Fighter.Gear.Part.CURLS and bud.part==a.Fighter.Gear.Part.BUD,"hair and earbud are separate bodies")
+				check(hair.linear_velocity.x*bud.linear_velocity.x<0 and hair.angular_velocity*bud.angular_velocity<0,"pieces travel and spin independently")
 			1:
 				p.position = Vector2(640,610)
 				t.advance(4.5)

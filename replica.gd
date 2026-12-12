@@ -20,7 +20,7 @@ func capture(game) -> Array:
 	var objects := []
 	for p in arena.players:
 		# Preserve LAN snapshot indices for the two retired movement fields.
-		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,0.0,p.recoil_x,p.extra,0.0,p.stride,p.air,p.squat,p.lean,p.phase,p.slide,p.emote.action,p.emote.serial])
+		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,0.0,p.recoil_x,p.extra,0.0,p.stride,p.air,p.squat,p.lean,p.phase,p.slide,p.emote.action,p.emote.serial,p.halo_time])
 	for w in arena.weapons:
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
 			var row := [w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.ammo,w.timer,not w.blink_off]
@@ -46,6 +46,8 @@ func apply(game,state,active,id):
 	game.remaining = state[2]
 	game.number = state[3]
 	game.scores = state[4]
+	if state[5] >= 0 and state[5] != game.winner:
+		arena.players[state[5]].celebrate()
 	game.winner = state[5]
 	game.timeout = state[6]
 	game.overlay.visible = game.phase in [game.Phase.COUNTDOWN,game.Phase.RESULT,game.Phase.FINISHED]
@@ -68,6 +70,7 @@ func apply(game,state,active,id):
 			arena.eliminate(p)
 			continue
 		p.facing = f[2]
+		p.halo_time = f[22]
 		if f.size() >= 22 and f[20] != 0:
 			p.emote.perform(f[20],f[21])
 		p.low = f[4]

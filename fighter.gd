@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const Art = preload("res://fighter_art.gd")
+const Gear = preload("res://accessory.gd")
 const SPEED = 360.0
 const GRAVITY = 2000.0
 var grace := 0.0
@@ -22,6 +24,40 @@ var collider := CollisionShape2D.new()
 var ink: Color
 var emote := preload("res://emotes/emote.gd").new()
 var look := 0
+var style_time := 0.0
+var halo_time := 0.0
+var selfie_time := 0.0
+var jiggle_time := 0.0
+var spill_time := 0.0
+var heat := 0
+var was_falling := false
+var was_hit := false
+var preview := false
+@onready var prefs = get_node("/root/Settings")
+
+func _process(dt):
+	if dead or not look:
+		return
+	style_time += dt
+	if preview:
+		age += dt
+	if look == Gear.BULK:
+		if was_falling and absf(velocity.y)<5:
+			jiggle_time = 0.55
+		was_falling = velocity.y > 150
+	if look == Gear.PROTEIN:
+		if (flash>0 or stun>0) and not was_hit:
+			spill_time = 0.55
+		was_hit = flash>0 or stun>0
+	halo_time = maxf(0,halo_time-dt)
+	selfie_time = maxf(0,selfie_time-dt)
+	jiggle_time = maxf(0,jiggle_time-dt)
+	spill_time = maxf(0,spill_time-dt)
+	queue_redraw()
+
+func celebrate():
+	if look == Gear.INFLUENCER:
+		selfie_time = 0.45
 var phase := 0.0
 var age := 0.0
 var lean := 0.0
@@ -44,6 +80,7 @@ func strike(kind: Strike):
 	if dead or stun > 0 or recovery > 0 or kind == Strike.NONE:
 		return
 	attack = kind
+	halo_time = 0.3
 	wind = 0.0
 	recovery = 0.34 if kind == Strike.PUNCH else 0.46
 
@@ -170,18 +207,9 @@ func pose(dt: float):
 		item.sync_grip()
 	queue_redraw()
 
-func stroke(a: Vector2,joint: Vector2,b: Vector2,w: float,c: Color,tip_radius: float):
-	# Cover both square ends and the outside of the bend with the same fill.
-	var s := scale.x
-	draw_line(a*s,joint*s,c,w*s,true)
-	draw_line(joint*s,b*s,c,w*s,true)
-	draw_circle(a*s,w*s/2,c,true,-1,true)
-	draw_circle(joint*s,w*s/2,c,true,-1,true)
-	draw_circle(b*s,tip_radius*s,c,true,-1,true)
-
-func limb(a: Vector2,b: Vector2,bend: float,c: Color,offset := Vector2.ZERO):
+func limb(canvas,a: Vector2,b: Vector2,bend: float,c: Color,offset := Vector2.ZERO,leg := false):
 	var joint := (a+b)/2 + Vector2(bend, -absf(bend)*0.32) + offset
-	stroke(a,joint,b,7,c,4.6)
+	Art.limb(canvas,a,joint,b,c,leg,look)
 
 func hip_position() -> Vector2:
 	var bob := sin(age*3)*1.3 + absf(cos(phase))*stride*3
@@ -213,8 +241,11 @@ func _draw():
 		draw_set_transform(Vector2.ZERO,0,Vector2(1,0.18))
 		draw_circle(Vector2.ZERO,23,Color(0,0,0,0.32))
 		draw_set_transform(Vector2.ZERO)
-	# Keep antialiasing at display resolution on enlarged menu fighters.
-	draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+	var canvas = self if scale.x==1 else Art.new(self)
+	var pixel := Vector2.ONE/scale.x
+	var jitter := Vector2.ZERO
+	if look == Gear.PRE and absf(velocity.x)<10:
+		jitter = Vector2(sin(style_time*78),cos(style_time*68))*0.85*prefs.shake
 	var hip := hip_position()
 	var neck := neck_position()
 	var dancing: bool = emote.action == emote.DANCE and is_on_floor() and absf(velocity.x)<15 and stun<=0 and anim==Strike.NONE and not low
@@ -239,9 +270,21 @@ func _draw():
 	var head := neck + Vector2(lean*0.3,-7)
 	if shouldering():
 		head += Vector2(-facing*4,-5)
+	var color_base := ink
+	if look == Gear.TREN:
+		color_base = ink.lerp(Gear.RED,0.18*heat)
+		draw_set_transform(Vector2.ZERO,tumble)
+		for i in heat:
+			draw_circle(neck,22+i*5,Color(Gear.RED,0.17),true,-1,true)
+	if look == Gear.RAT:
+		draw_set_transform(hip.rotated(tumble),tumble,Vector2(facing,1)*pixel)
+		var tail := Gear.tail_points(style_time)
+		canvas.draw_polyline(tail,Gear.DARK,5,true)
+		canvas.draw_polyline(tail,Gear.PINK,2.7,true)
+	draw_set_transform(jitter,tumble,pixel)
 	var rise := clampf(-velocity.y/650,-1,1)
 	for side in [-1,1]:
-		var color := ink.darkened(0.28) if side < 0 else ink
+		var color := color_base.darkened(0.16) if side < 0 else color_base
 		var swing: float = sin(phase)*side*stride
 		var foot := Vector2(side*10*(1-stride)+swing*19,-4-maxf(0,side*cos(phase))*15*stride)
 		# Lift the heel first, then drive the knee through before touchdown.
@@ -253,7 +296,7 @@ func _draw():
 		var kick := reach if side == 1 and anim == Strike.KICK else 0.0
 		foot = foot.lerp(hip+Vector2(facing*45,-6),kick)
 		var knee := Vector2(facing*(6*lift*run-1.6*idle),-run*lift*(3+4*forward))
-		limb(hip,foot,facing*(4+squat*0.46+air*5)*(1-kick),color,knee)
+		limb(canvas,hip,foot,facing*(4+squat*0.46+air*5)*(1-kick),color,knee,true)
 		var relaxed := Vector2(side*10.5+sin(age*1.35-0.6)*1.2,21-breath*0.6)
 		var pump: float = -side*sin(phase-0.18*facing)*facing
 		var running := Vector2(facing*(21*pump),17-11*pump*pump-4*pump)
@@ -271,15 +314,22 @@ func _draw():
 		var elbow := idle*Vector2(facing*4,2)+run*Vector2(-facing*(3-4*pump),5+5*pump)
 		if side == -1 and item:
 			elbow = Vector2.ZERO
-		limb(neck,hand,-facing*6*(1-punch),color,elbow)
-	stroke(hip,(hip+neck)/2-Vector2(2*facing,0),neck,9,ink,4.5)
-	draw_circle(head*scale.x,11*scale.x,ink,true,-1,true)
-	for x in [2,7]:
-		draw_circle((head+Vector2(x*facing,-1))*scale.x,1.85*scale.x,Color.WHITE,true,-1,true)
+		limb(canvas,neck,hand,-facing*6*(1-punch),color,elbow)
+	Art.torso(canvas,hip,neck,color_base,look)
+	if look == Gear.EGO:
+		draw_set_transform(hip.rotated(tumble),tumble,Vector2(facing,1)*pixel)
+		Gear.belt(canvas,Vector2(0,-3))
+		draw_set_transform(jitter,tumble,pixel)
+	Art.head(canvas,head,color_base,facing)
 	draw_set_transform(Vector2.ZERO,tumble)
 	if look:
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(facing,1))
-		preload("res://accessory.gd").paint(self,look)
+		draw_set_transform(jitter+head.rotated(tumble),tumble,Vector2(facing,1)*pixel)
+		var halo := 1.0
+		if halo_time>0:
+			halo -= (0.5+0.45*sin(halo_time*33))*prefs.flashes
+		Gear.paint(canvas,look,ink,style_time,halo,selfie_time/0.45*prefs.flashes)
+		if spill_time>0:
+			Gear.powder(canvas,0.55-spill_time)
 		draw_set_transform(Vector2.ZERO,tumble)
 	if flash > 0 and get_node("/root/Settings").flashes>0:
 		var center := neck-Vector2(signf(velocity.x)*12,-6)

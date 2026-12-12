@@ -4,9 +4,9 @@ Milestones 1–7 are playable. See [progress and remaining validation](PROGRESS.
 
 ## Main menu and effects
 
-F5 opens main.tscn. Choose **Customize** to preview and save default names, colors and accessories for four seats. **Settings** includes controls, effects volume, camera shake, flash intensity and a toggle for cartoon blood and temporary stains. Presentation preferences and appearance defaults are stored on this computer in user://presentation.cfg. Set shake to zero to disable camera movement and zoom. At zero flash intensity, warning zones stay visible without pulsing.
+F5 opens main.tscn. Choose **Locker Room** to preview and save default names, colors and gym personalities for four seats. **Settings** includes controls, effects volume, camera shake, flash intensity and a toggle for cartoon blood and temporary stains. Presentation preferences and appearance defaults are stored on this computer in user://presentation.cfg. Set shake to zero to disable camera movement and zoom. At zero flash intensity, warning zones stay visible without pulsing.
 
-Press **Esc** or controller **Start** during play to change settings or return to the main menu. Local melee hits pause the match simulation for 40 ms. LAN simulation continues without hit-stop. Local cosmetics run independently on each peer. Music remains deferred.
+Press **Esc** or controller **Start** during play to change settings or return to the main menu. Local melee hits pause the match simulation for 40 ms. LAN simulation continues without hit-stop. Profiles use the same gym personality indices on all TREN/4 peers. Each peer renders its own cosmetic effects. Music remains deferred.
 
 ## Local setup and maps
 
@@ -18,7 +18,7 @@ Run `tests/content.gd` like the rounds suite. Run `tests/preview.gd -- --maps` w
 
 ## LAN play
 
-1. Run the same project revision on each computer. Choose **Host LAN Game** or **Join LAN Game** from the main menu. Choose a name, color and one of nine looks for each local seat. Connect one controller per extra seat. Color conflicts use the next available color.
+1. Run the same project revision on each computer. Choose **Host LAN Game** or **Join LAN Game** from the main menu. Choose a name, color and one of 16 looks for each local seat. Connect one controller per extra seat. Color conflicts use the next available color.
 2. One computer chooses the win target, round time, maps, hazards and weapon pool and clicks **Host LAN game**. Others choose the host from the list or enter the host's LAN IP and click **Join**. Use 127.0.0.1 for another process on the same machine.
 3. Practice movement in the lobby. Click **Ready** once per computer, including the host. The host clicks **Start match** with two to four fighters. Late joiners spectate until the next round. The host presses Space for a rematch.
 4. **Esc** or controller **Start** opens the menu. Choose Leave LAN to return to a fresh local match. Leaving as host ends everyone's match and returns guests to the title with an explanation.
