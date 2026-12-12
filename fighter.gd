@@ -2,15 +2,11 @@ extends CharacterBody2D
 
 const SPEED = 360.0
 const GRAVITY = 2000.0
-const DASH = 0.15
 var grace := 0.0
 var buffer := 0.0
-var cooldown := 0.0
-var burst := 0.0
 var recoil_x := 0.0
 
 func apply_recoil(push: Vector2):
-	burst = 0
 	recoil_x = push.x
 	velocity.y += push.y
 	if is_on_floor():
@@ -33,7 +29,6 @@ var squat := 0.0
 var stride := 0.0
 var air := 0.0
 var slide := 0.0
-var trail := PackedVector2Array()
 enum Strike { NONE, PUNCH, KICK }
 var attack := Strike.NONE
 var wind := 0.0
@@ -69,7 +64,6 @@ func receive(kind: Strike, direction: float):
 	stun = 0.25 if kick else 0.15
 	protection = stun + 0.09
 	velocity = Vector2(direction * (105 if kick else 840),-145)
-	burst = 0
 	buffer = 0
 	attack = Strike.NONE
 	recovery = 0
@@ -95,7 +89,7 @@ func support() -> PhysicsBody2D:
 			return hit.get_collider()
 	return null
 
-func step(dt: float, axis: float, down: bool, jump: bool, dash: bool):
+func step(dt: float, axis: float, down: bool, jump: bool):
 	tumble = move_toward(tumble,0,dt*2)
 	if dead:
 		return
@@ -107,7 +101,6 @@ func step(dt: float, axis: float, down: bool, jump: bool, dash: bool):
 	protection -= dt
 	stun -= dt
 	if stun > 0:
-		cooldown -= dt
 		velocity.y += GRAVITY*dt
 		move_and_slide()
 		pose(dt)
@@ -119,8 +112,6 @@ func step(dt: float, axis: float, down: bool, jump: bool, dash: bool):
 		dropped = null
 	grace = 0.1 if ground else grace - dt
 	buffer = 0.12 if jump else buffer - dt
-	cooldown -= dt
-	burst -= dt
 	if ground:
 		extra = true
 		used_wall = 0
@@ -133,31 +124,25 @@ func step(dt: float, axis: float, down: bool, jump: bool, dash: bool):
 		position.y += 5
 		grace = 0
 		buffer = 0
-	if axis and burst <= 0 and attack == Strike.NONE:
+	if axis and attack == Strike.NONE:
 		facing = signf(axis)
-	if dash and cooldown <= 0:
-		burst = DASH
-		cooldown = 0.6
-	if burst > 0.00001:
-		velocity = Vector2(facing * 920,0)
-	else:
-		var target := axis * SPEED * (0.32 if low else 1.0)
-		velocity.x = move_toward(clampf(velocity.x,-SPEED,SPEED),target,dt*SPEED/(0.1 if axis else 0.08))
-		velocity.y = minf(950,velocity.y + dt*GRAVITY)
-		if wall and axis * wall < 0:
-			velocity.y = minf(velocity.y,155)
-		if buffer > 0 and (grace > 0 or (wall and wall != used_wall) or extra):
-			if grace > 0:
-				velocity.y = -800
-			elif wall and wall != used_wall:
-				used_wall = wall
-				velocity = Vector2(wall*SPEED,-800)
-				facing = wall
-			elif extra:
-				extra = false
-				velocity.y = -sqrt(2*GRAVITY*128)
-			buffer = 0
-			grace = 0
+	var target := axis * SPEED * (0.32 if low else 1.0)
+	velocity.x = move_toward(clampf(velocity.x,-SPEED,SPEED),target,dt*SPEED/(0.1 if axis else 0.08))
+	velocity.y = minf(950,velocity.y + dt*GRAVITY)
+	if wall and axis * wall < 0:
+		velocity.y = minf(velocity.y,155)
+	if buffer > 0 and (grace > 0 or (wall and wall != used_wall) or extra):
+		if grace > 0:
+			velocity.y = -800
+		elif wall and wall != used_wall:
+			used_wall = wall
+			velocity = Vector2(wall*SPEED,-800)
+			facing = wall
+		elif extra:
+			extra = false
+			velocity.y = -sqrt(2*GRAVITY*128)
+		buffer = 0
+		grace = 0
 	# Keep the short shove independent of steering acceleration.
 	var steering := velocity.x
 	velocity.x += recoil_x
@@ -181,10 +166,6 @@ func pose(dt: float):
 	squat = lerpf(squat,21.0 if low else 0.0,blend)
 	air = lerpf(air,0.0 if is_on_floor() else 1.0,blend)
 	slide = lerpf(slide,wall if velocity.y > 0 else 0.0,blend)
-	if burst > 0:
-		trail.append(position)
-	if trail.size() > 10 or (burst <= 0 and trail.size()):
-		trail.remove_at(0)
 	if item:
 		item.sync_grip()
 	queue_redraw()
@@ -228,9 +209,6 @@ func grip_position() -> Vector2:
 	return (neck_position()+offset).rotated(tumble)
 
 func _draw():
-	for i in trail.size():
-		var p := trail[i]-position
-		draw_line(p+Vector2(0,-44),p+Vector2(0,-16),Color(ink,i*0.026),12)
 	if is_on_floor():
 		draw_set_transform(Vector2.ZERO,0,Vector2(1,0.18))
 		draw_circle(Vector2.ZERO,23,Color(0,0,0,0.32))
@@ -246,7 +224,7 @@ func _draw():
 		neck += Vector2(facing*10,8+sin(beat))
 	var reach := extension()
 	var ground := (1-air)*(1-squat/21.0)*(1-reach)
-	if burst>0 or stun>0:
+	if stun>0:
 		ground = 0.0
 	var idle := ground*(1-stride)
 	var run := ground*stride

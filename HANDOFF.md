@@ -77,15 +77,14 @@ weapon_audio.gd caches synthesized weapon, round, melee and elimination cues and
 | Move | A / D | Left / Right | Left stick |
 | Crouch | S | Down | Stick down |
 | Jump | Space | Up | South button |
-| Dash | Shift | Enter | West button |
 | Punch | F | J | Right bumper |
 | Kick | G | K | East button |
-| Pick up | E | U | North button |
-| Aim | Mouse when clicking | Arrow keys | Right stick |
+| Pick up / throw held item | E | U | North button |
 | Use weapon | Left click or Q | I | Right trigger |
 | Throw item | Right click or T | O | Left bumper |
+| Twerk | V | H | D-pad up |
 
-Hit the underside of a solid gold diamond block, then jump around it to reach the pickup. Pick up another to swap. Both use and throw consume a grenade immediately. Hold fire for the machine gun. Click to aim at the cursor or use Q/T for facing direction. Crouch on the ground to shoulder and fire the launcher. Coral's Down arrow braces it without aiming down.
+Hit the underside of a solid gold diamond block, then jump around it to reach the pickup. Press pickup again to throw the held item. Both use and throw consume a grenade immediately. Hold fire for the machine gun. Fire and throw straight ahead. Crouch on the ground to shoulder and fire the launcher.
 
 Playground shortcuts equip a fresh weapon directly. Use 1 pistol, 2 shotgun, 3 machine gun, 4 sniper, 5 launcher, 6 grenade, 7 sword or 8 laser. Hold Y with the number for Coral. Keys 9 and 0 eliminate Mint and Coral respectively. R resets the scene. Keep these testing shortcuts out of competitive matches.
 
@@ -104,8 +103,8 @@ The intended feel is a fast, comedic 2D platform fighter with expressive body mo
 
 ## Suggested milestone 1 acceptance checks
 
-1. Launch a Godot 4 GDScript project directly into a playable test arena. Include a solid floor, one-way platforms, opposing walls and space to dash. Keep the whole arena visible.
-2. Verify keyboard and gamepad movement against every ability and tuning target in DESIGN.md. Check edge jumps, buffered landings, double jumps, wall reuse, platform drops and dash cooldowns.
+1. Launch a Godot 4 GDScript project directly into a playable test arena. Include a solid floor, one-way platforms and opposing walls. Keep the whole arena visible.
+2. Verify keyboard and gamepad movement against every ability and tuning target in DESIGN.md. Check edge jumps, buffered landings, double jumps, wall reuse and platform drops.
 3. Use a second fighter to check body blocking, standing on heads and separating without getting stuck.
 4. Inspect the movement poses at normal speed and in slow playback. Check foot placement, joint bends, landing compression and transitions during abrupt reversals. Animation must never delay input. Keep active play HUD-free.
 5. Add automated movement tests. Record the Godot version, controls, launch and test commands, results and any untested platforms for the next handoff.

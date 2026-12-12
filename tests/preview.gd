@@ -100,7 +100,7 @@ func capture():
 		for i in 36:
 			await physics_frame
 			for p in arena.players:
-				p.step(1.0/120,0,p==arena.players[0],false,false)
+				p.step(1.0/120,0,p==arena.players[0],false)
 		await save_frame()
 		return
 	if "--shots" in OS.get_cmdline_user_args():
@@ -139,8 +139,8 @@ func capture():
 		return
 	for i in 60:
 		await physics_frame
-		arena.players[0].step(1.0/120,1 if i>25 else 0,false,false,false)
-		arena.players[1].step(1.0/120,-1 if i>32 else 0,false,i==23,false)
+		arena.players[0].step(1.0/120,1 if i>25 else 0,false,false)
+		arena.players[1].step(1.0/120,-1 if i>32 else 0,false,i==23)
 	await save_frame()
 
 func save_frame(name := "preview"):

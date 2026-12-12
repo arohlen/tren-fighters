@@ -16,7 +16,7 @@ func tick(count: int):
 		await physics_frame
 		arena.advance_weapons(1.0/120)
 		for p in arena.players:
-			p.step(1.0/120,0,false,false,false)
+			p.step(1.0/120,0,false,false)
 		arena.resolve()
 
 func _initialize():
@@ -39,7 +39,7 @@ func run():
 		for i in 60:
 			await physics_frame
 			item.advance(1.0/120)
-			b.step(1.0/120,1 if kind==Strike.NONE else 0,false,false,false)
+			b.step(1.0/120,1 if kind==Strike.NONE else 0,false,false)
 			arena.resolve()
 			error = maxf(error,item.global_position.distance_to(b.to_global(b.grip_position())))
 		check(error<0.01,"grip during %s (max %.2f px)" % [["run","punch","kick"][kind],error])

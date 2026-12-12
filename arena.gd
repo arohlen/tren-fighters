@@ -114,26 +114,21 @@ var names := NAMES.duplicate()
 var colors := COLORS.duplicate()
 signal effect(point: Vector2, radius: float, color: Color)
 
-func read_input(index: int, i: int, local_count: int) -> Array:
+func read_input(_index: int, i: int, local_count: int) -> Array:
 	if settings.visible:
-		players[index].emote.cancel()
 		return NEUTRAL
 	var pads := Input.get_connected_joypads()
 	var slot := local_count-1 if i==0 else i-1
 	var pad := pads[slot] if pads.size()>slot else -1
-	var p = players[index]
-	var brace: bool = p.item!=null and p.item.kind==K.ROCKET
-	var mouse: Vector2 = get_global_mouse_position()-p.position+Vector2(0,32)
-	var frame: Array = settings.bindings.sample(i,pad,mouse,brace)
-	return p.emote.input_frame(frame,1.0/Engine.physics_ticks_per_second)
+	return settings.bindings.sample(i,pad)
 
 func move_player(i: int, dt: float, frame: Array, predict := false) -> int:
 	var buttons: int = frame[1]
 	var pressed := buttons & ~int(previous[i])
 	previous[i] = buttons
-	if not predict and pressed >> 8:
-		players[i].emote.request(buttons >> 8)
-	players[i].step(dt,frame[0],bool(buttons&128),bool(pressed&1),bool(pressed&2))
+	if not predict and pressed >> 8 == players[i].emote.DANCE:
+		players[i].emote.request()
+	players[i].step(dt,frame[0],bool(buttons&128),bool(pressed&1))
 	return pressed
 
 func _physics_process(dt):
@@ -151,23 +146,21 @@ func _physics_process(dt):
 			p.strike(Fighter.Strike.PUNCH)
 		elif pressed&8:
 			p.strike(Fighter.Strike.KICK)
-		if pressed&16:
+		var throw_pressed := bool(pressed&64)
+		if pressed&16 and p.item:
+			throw_pressed = true
+		elif pressed&16:
 			pickup_nearest(p)
 		if p.item and p.stun<=0:
 			var w = p.item
-			w.aim = snap_aim(frame[2],p.facing)
+			w.aim = Vector2(p.facing,0)
 			w.sync_grip()
-			if pressed&64:
+			if throw_pressed:
 				w.toss()
 			elif (pressed&32) or (w.kind==K.MACHINE and frame[1]&32):
 				w.fire()
 	terrain.contacts()
 	resolve()
-
-func snap_aim(input: Vector2, facing: float) -> Vector2:
-	if input.is_zero_approx():
-		return Vector2(facing,0)
-	return Vector2.from_angle(snappedf(input.angle(),PI/4))
 
 func spawn_weapon(kind,point,speed=Vector2.ZERO):
 	var w := Weapon.new(kind)

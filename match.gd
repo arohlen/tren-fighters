@@ -69,7 +69,7 @@ func replace_stage(practice: bool, selected := -1):
 		return
 	# Establish floor contacts before accepting the first jump.
 	for p in arena.players:
-		p.step(1.0/rate,0,false,false,false)
+		p.step(1.0/rate,0,false,false)
 
 func next_round():
 	if lan.online:

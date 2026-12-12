@@ -9,11 +9,11 @@ func check(ok: bool, label: String):
 	if not ok:
 		failures += 1
 
-func tick(n: int, axis := 0.0, down := false, jump := false, dash := false):
+func tick(n: int, axis := 0.0, down := false, jump := false):
 	for i in n:
 		await physics_frame
-		b.step(1.0/120,0,false,false,false)
-		a.step(1.0/120,axis,down,jump and i==0,dash and i==0)
+		b.step(1.0/120,0,false,false)
+		a.step(1.0/120,axis,down,jump and i==0)
 
 func _initialize():
 	run.call_deferred()
@@ -39,10 +39,8 @@ func run():
 	await tick(12,0.0,true,true)
 	check(a.position.y>495,"drop through")
 	await tick(50)
-	await tick(18,1.0,false,false,true)
-	check(a.velocity.x>900,"dash")
-	await tick(2,1.0,false,false,true)
-	check(a.velocity.x<=360,"dash cooldown")
+	arena.move_player(0,1.0/120,[1.0,2,Vector2.ZERO])
+	check(a.velocity.x<=360,"retired dash input cannot boost speed")
 	await tick(10)
 	await tick(35,0.0,false,true)
 	await tick(2,0.0,false,true)

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const ACTIONS := ["Move left","Move right","Crouch","Jump","Dash","Punch","Kick","Pick up","Fire / use","Throw","Aim left","Aim right","Aim up","Aim down","Emote"]
+const ACTIONS := ["Move left","Move right","Crouch","Jump","Punch","Kick","Pick up / throw","Fire / use","Throw","Twerk"]
 const TITLES := ["Keyboard 1","Keyboard 2","Mouse · P1","Controller"]
 const MOUSE := 2
 const PAD := 3
@@ -9,10 +9,10 @@ const BUTTONS := ["A / South","B / East","X / West","Y / North","Back","Guide","
 const AXES := ["Left stick ←","Left stick →","Left stick ↑","Left stick ↓","Right stick ←","Right stick →","Right stick ↑","Right stick ↓","LT −","LT","RT −","RT"]
 # Zero clears a binding. Pad buttons use index + 1 and signed axes use 100 + axis*2 + sign.
 const DEFAULTS := [
-	[KEY_A,KEY_D,KEY_S,KEY_SPACE,KEY_SHIFT,KEY_F,KEY_G,KEY_E,KEY_Q,KEY_T,0,0,0,0,KEY_V],
-	[KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP,KEY_ENTER,KEY_J,KEY_K,KEY_U,KEY_I,KEY_O,0,0,0,0,KEY_H],
-	[0,0,0,0,0,0,0,0,MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,0,0,0,0,0],
-	[100,101,103,JOY_BUTTON_A+1,JOY_BUTTON_X+1,JOY_BUTTON_RIGHT_SHOULDER+1,JOY_BUTTON_B+1,JOY_BUTTON_Y+1,111,JOY_BUTTON_LEFT_SHOULDER+1,104,105,106,107,JOY_BUTTON_DPAD_UP+1]
+	[KEY_A,KEY_D,KEY_S,KEY_SPACE,KEY_F,KEY_G,KEY_E,KEY_Q,KEY_T,KEY_V],
+	[KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP,KEY_J,KEY_K,KEY_U,KEY_I,KEY_O,KEY_H],
+	[0,0,0,0,0,0,0,MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,0],
+	[100,101,103,JOY_BUTTON_A+1,JOY_BUTTON_RIGHT_SHOULDER+1,JOY_BUTTON_B+1,JOY_BUTTON_Y+1,111,JOY_BUTTON_LEFT_SHOULDER+1,JOY_BUTTON_DPAD_UP+1]
 ]
 var slots := DEFAULTS.duplicate(true)
 var path := "user://controls.cfg"
@@ -44,6 +44,11 @@ func restore():
 	var candidate = file.get_value("controls","v1")
 	if not candidate is Array or candidate.size()!=4:
 		return
+	# Older layouts had dash at 4 and four aim controls at 10–13.
+	if candidate.all(func(c): return c is Array and c.size() in [14,15]):
+		for col in 4:
+			var old: Array = candidate[col]
+			candidate[col] = old.slice(0,4)+old.slice(5,10)+old.slice(14)
 	# Upgrade older profiles without stealing custom bindings.
 	if candidate.all(func(c): return c is Array and c.size()==ACTIONS.size()-1):
 		for col in 4:
@@ -85,29 +90,22 @@ func pad_value(pad:int,code:int) -> float:
 	var amount := Input.get_joy_axis(pad,axis)*(1 if code%2 else -1)
 	return amount if amount>0.2 else 0.0
 
-func sample(seat:int,pad:int,mouse:Vector2,brace:bool) -> Array:
+func sample(seat:int,pad:int) -> Array:
 	var v := PackedFloat32Array()
 	v.resize(ACTIONS.size())
-	var aimed_click := false
 	for i in ACTIONS.size():
 		v[i] = pad_value(pad,slots[PAD][i])
 		if seat<2 and slots[seat][i] and Input.is_key_pressed(slots[seat][i]):
 			v[i] = 1
 		if seat==0 and slots[MOUSE][i] and Input.is_mouse_button_pressed(slots[MOUSE][i]):
 			v[i] = 1
-			aimed_click = aimed_click or i in [8,9]
 	var buttons := 128 if v[2]>0.5 else 0
-	for i in range(3,10):
-		if v[i]>0.4:
-			buttons |= 1<<(i-3)
+	# Keep the LAN button bits and reserved direction field stable.
+	const BITS := [1,4,8,16,32,64]
+	for i in BITS.size():
+		if v[i+3]>0.4:
+			buttons |= BITS[i]
 	var move := v[1]-v[0]
-	var aim := Vector2(v[11]-v[10],v[13]-v[12])
-	if aimed_click:
-		aim = mouse
-	elif aim.length()<0.3:
-		aim = Vector2.ZERO
-		if seat==1 and not slots[1].slice(10,14).any(func(k): return k!=0):
-			var keys: Array = slots[1]
-			var x := float(Input.is_key_pressed(keys[1]))-float(Input.is_key_pressed(keys[0]))
-			aim = Vector2(x,float(not brace and Input.is_key_pressed(keys[2]))-float(Input.is_key_pressed(keys[3])))
-	return [move,buttons,aim.normalized(),v[14]>0.4,Vector2(move,v[2])]
+	if v[9]>0.4:
+		buttons |= preload("res://emotes/emote.gd").DANCE << 8
+	return [move,buttons,Vector2.ZERO]

@@ -4,7 +4,9 @@ extends RefCounted
 var items := {}
 var targets := []
 var corrections := []
+const SNAPSHOT_TICKS := 4
 var visuals := {}
+var ticks_left := 0
 
 func clear():
 	items.clear()
@@ -17,7 +19,8 @@ func capture(game) -> Array:
 	var fighters := []
 	var objects := []
 	for p in arena.players:
-		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,p.burst,p.recoil_x,p.extra,p.cooldown,p.stride,p.air,p.squat,p.lean,p.phase,p.slide,p.emote.action,p.emote.serial])
+		# Preserve LAN snapshot indices for the two retired movement fields.
+		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,0.0,p.recoil_x,p.extra,0.0,p.stride,p.air,p.squat,p.lean,p.phase,p.slide,p.emote.action,p.emote.serial])
 	for w in arena.weapons:
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
 			var row := [w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.ammo,w.timer,not w.blink_off]
@@ -72,10 +75,8 @@ func apply(game,state,active,id):
 		p.stun = f[7]
 		p.flash = f[8]
 		p.tumble = f[9]
-		p.burst = f[10]
 		p.recoil_x = f[11]
 		p.extra = f[12]
-		p.cooldown = f[13]
 		if initial or not local:
 			p.stride = f[14]
 			p.air = f[15]
@@ -89,6 +90,7 @@ func apply(game,state,active,id):
 	for i in arena.blocks.size():
 		arena.blocks[i].cooldown = state[9][i]
 		arena.blocks[i].queue_redraw()
+	ticks_left = SNAPSHOT_TICKS
 	var seen := {}
 	for row in state[8]:
 		var key = row[0]
@@ -104,10 +106,13 @@ func apply(game,state,active,id):
 				node = arena.Weapon.new(row[1])
 			arena.add_child(node)
 			node.position = row[2]
+			node.rotation = row[3]
 			items[key] = node
 		var obj = items[key]
-		visuals[key] = row[2]
-		obj.rotation = row[3]
+		visuals[key] = row
+		if game.overlay.visible:
+			obj.position = row[2]
+			obj.rotation = row[3]
 		if shot:
 			obj.trail_length = row[4]
 		else:
@@ -145,8 +150,14 @@ func animate(game,frames,id,active,dt):
 			if p.item:
 				p.item.sync_grip()
 			p.queue_redraw()
+	if ticks_left == 0:
+		return
+	# Divide the remaining distance evenly, including after an early snapshot.
+	var weight := 1.0 / ticks_left
+	ticks_left -= 1
 	for key in items:
 		var obj = items[key]
 		if obj is CharacterBody2D and obj.holder:
 			continue
-		obj.position = obj.position.lerp(visuals[key],0.55)
+		obj.position = obj.position.lerp(visuals[key][2],weight)
+		obj.rotation = lerp_angle(obj.rotation,visuals[key][3],weight)

@@ -14,7 +14,7 @@ One hit from a weapon attack kills, including your own explosions and ricochets.
 
 Draw uniformly from enabled weapons. Abandoned weapons blink briefly before disappearing after 15 seconds on the ground. Held weapons never expire. Trying to fire an empty weapon produces a click and a puff of smoke. Projectiles pass through each other. Punches, kicks, shooting and throws work in midair.
 
-Everyone starts unarmed. Jump into a block from below to release a random weapon. It pops out, bounces and lands on the platform. Anyone can pick it up manually. Show the block's five-second cooldown. Carry one weapon at a time and drop the old one when swapping. No reserve ammo. Empty weapons can still be thrown.
+Everyone starts unarmed. Jump into a block from below to release a random weapon. It pops out, bounces and lands on the platform. Press pickup with empty hands to take a nearby weapon. Press it again to throw the held weapon, even near another one. Show the block's five-second cooldown. Carry one weapon at a time. No reserve ammo. Empty weapons can still be thrown.
 
 Punch and kick have dedicated buttons and remain available while armed. Neither deals damage. Both interrupt actions. Prevent repeated stun locks during tuning.
 
@@ -26,7 +26,7 @@ Punch and kick have dedicated buttons and remain available while armed. Neither 
 
 A kicked weapon flies free. Other fighters can grab it immediately. The disarmed fighter must wait 0.5 seconds before picking it back up.
 
-Aim in eight directions using the mouse or right stick. Default to movement direction without aim input.
+Fire and throw horizontally in the direction the fighter faces.
 
 | Weapon | Ammo | Behavior |
 |---|---:|---|
@@ -45,9 +45,9 @@ Shuffle enabled maps and play each once per cycle. Avoid repeats across cycles w
 
 Mix solid terrain and visually distinct one-way platforms. Mark breakable and collapsing platforms clearly and preserve the main structure. Telegraph lethal hazards including lava and crushers. Map hazards are independent of the round deadline.
 
-Fighters can run, jump, double jump, steer in the air, crouch, drop through platforms, wall jump and dash short distances. Keep the entire arena visible with subtle camera zoom.
+Fighters can run, jump, double jump, steer in the air, crouch, drop through platforms and wall jump. Keep the entire arena visible with subtle camera zoom.
 
-Start with 0.1 s to full speed, 0.08 s to stop, a 2.5-fighter-height jump and an 80% double jump. Allow 0.1 s of coyote time and buffer jumps for 0.12 s. Dashes last 0.15 s with a 0.6 s cooldown and no invulnerability. Fighters can body block and stand on heads. Ragdolls persist until round end and react to impacts without blocking fighters or attacks.
+Start with 0.1 s to full speed, 0.08 s to stop, a 2.5-fighter-height jump and an 80% double jump. Allow 0.1 s of coyote time and buffer jumps for 0.12 s. Fighters can body block and stand on heads. Ragdolls persist until round end and react to impacts without blocking fighters or attacks.
 
 After a wall jump, touch the ground or jump from another wall before reusing that wall.
 
@@ -55,7 +55,7 @@ After a wall jump, touch the ground or jump from another wall before reusing tha
 
 Keep active play HUD-free. Show no names, scores, ammo counters, timer or health bars. Use distinct player colors, thick rounded limbs, flexible spines, oversized circular heads, static white eyes, small rounded hands and feet, and subtle ground shadows. No facial expressions.
 
-Blend procedural poses without delaying input. Include breathing, weight shifts, leaning strides, jump crouch and extension, velocity-driven falling, landing compression, braced wall slides, torso rotation on punches, counterbalanced kicks, weapon grips and stretched dashes with trails. Accessories follow movement and fly off on death. Offer sunglasses, cowboy hat, Viking helmet, headband, top hat, crown, beanie and mohawk.
+Blend procedural poses without delaying input. Include breathing, weight shifts, leaning strides, jump crouch and extension, velocity-driven falling, landing compression, braced wall slides, torso rotation on punches, counterbalanced kicks and weapon grips. Accessories follow movement and fly off on death. Offer sunglasses, cowboy hat, Viking helmet, headband, top hat, crown, beanie and mohawk.
 
 Use colorful layered vector-style backgrounds with gradients, lighting, parallax and clear foreground contrast. Add dust, sparks, cartoon explosions, shockwaves, impact lines, brief hit-stop and subtle screen shake. Let each player reduce flashes and shake and disable cartoon blood splashes and temporary stains (on by default).
 

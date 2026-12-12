@@ -8,22 +8,32 @@ func run():
 	controls.path = "user://emote_test.cfg"
 	for col in controls.slots:
 		col.pop_back()
+		col.insert(4,0)
+		col.append_array([0,0,0,0])
 	controls.slots[0][0] = KEY_V
 	assert(controls.save() == OK)
 	controls.restore()
-	assert(controls.slots[0][0] == KEY_V and controls.slots[0][14] == 0 and controls.slots[1][14] == KEY_H)
+	assert(controls.slots[0][0] == KEY_V and controls.slots[0][9] == 0 and controls.slots[1][9] == KEY_H)
 	print("PASS migration with conflicting key")
 	var game = load("res://match.tscn").instantiate()
 	root.add_child(game)
 	var arena = game.arena
 	var e = arena.players[0].emote
-	var release := [0.0,0,Vector2.ZERO,false,Vector2.ZERO]
-	e.input_frame([0.0,0,Vector2.ZERO,true,Vector2.ZERO],0.05)
-	arena.move_player(0,0.008,e.input_frame(release,0.008))
-	assert(e.action in [e.BUDDY,e.LIGHT] and e.voice.playing)
-	e.request(e.DANCE)
+	var key := InputEventKey.new()
+	key.keycode = KEY_V
+	key.pressed = true
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+	var frame = preload("res://bindings.gd").new().sample(0,-1)
+	key = key.duplicate()
+	key.pressed = false
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+	arena.move_player(0,0.008,frame)
+	assert(e.action == e.DANCE and e.get_child_count() == 0)
+	e.request()
 	assert(e.serial == 1)
-	print("PASS tap voice and cooldown")
+	print("PASS silent twerk and cooldown")
 	var replica = game.lan.replica
 	var state = replica.capture(game)
 	var other = load("res://match.tscn").instantiate()
@@ -32,20 +42,18 @@ func run():
 	var seats := [{"peer":1},{"peer":2}]
 	replica.apply(other,state,seats,2)
 	var remote = other.arena.players[0].emote
-	assert(remote.action == e.action and remote.voice.playing)
+	assert(remote.action == e.DANCE and remote.get_child_count() == 0)
 	remote.remaining = 1.0
 	replica.apply(other,state,seats,2)
 	assert(remote.remaining == 1.0)
 	print("PASS snapshot playback without duplicates")
-	for dir in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN]:
-		e._process(3.0)
-		e.input_frame([0.0,0,Vector2.ZERO,true,dir],0.3)
-		await process_frame
-		var frame = e.input_frame(release,0.008)
-		e.request(frame[1] >> 8)
-		assert(e.action == (e.DANCE if dir.y else (e.BUDDY if dir.x < 0 else e.LIGHT)))
-		await process_frame
-	print("PASS wheel choices")
+	e._process(3.0)
+	arena.move_player(0,0.008,frame)
+	assert(e.action == 0 and e.serial == 1)
+	arena.move_player(0,0.008,arena.NEUTRAL)
+	arena.move_player(0,0.008,frame)
+	assert(e.action == e.DANCE and e.serial == 2)
+	print("PASS holding does not repeat and pressing again restarts")
 	game.queue_free()
 	other.queue_free()
 	await create_timer(0.25).timeout

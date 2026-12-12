@@ -406,7 +406,7 @@ func control(stage: int,seat: int,axis: float,buttons: int,aim: Vector2):
 			return
 
 func publish():
-	if frame%4!=0 or ready_peers.size()<2:
+	if frame%replica.SNAPSHOT_TICKS!=0 or ready_peers.size()<2:
 		return
 	# Keep every ENet datagram below its MTU, including during shotgun volleys.
 	var raw := var_to_bytes([active,replica.capture(game)])

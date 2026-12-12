@@ -32,7 +32,7 @@ func tick(n):
 		await physics_frame
 		arena.advance_weapons(DT)
 		for p in arena.players:
-			p.step(DT,0,false,false,false)
+			p.step(DT,0,false,false)
 		arena.resolve()
 
 func equip(kind):
@@ -44,6 +44,19 @@ func _initialize():
 	run.call_deferred()
 
 func run():
+	await reset()
+	var nearby = arena.spawn_weapon(K.PISTOL,a.position-Vector2(0,24))
+	arena.network_inputs = [[0.0,16,Vector2.UP],arena.NEUTRAL]
+	arena._physics_process(DT)
+	check(a.item == nearby,"pickup takes a nearby weapon")
+	arena._physics_process(DT)
+	check(a.item == nearby,"holding pickup keeps the weapon")
+	arena.network_inputs[0][1] = 0
+	arena._physics_process(DT)
+	arena.spawn_weapon(K.SHOTGUN,a.position-Vector2(0,24))
+	arena.network_inputs[0][1] = 16
+	arena._physics_process(DT)
+	check(not a.item and nearby.thrown and nearby.velocity == Vector2.RIGHT*740,"second pickup throws forward even near another weapon")
 	await reset()
 	equip(K.GRENADE).toss()
 	var live = arena.shots[0]
@@ -86,7 +99,7 @@ func run():
 	arena.enabled = [K.LASER]
 	for i in 12:
 		await physics_frame
-		a.step(DT,0,false,i==0,false)
+		a.step(DT,0,false,i==0)
 		arena.blocks[0].bump(a)
 	check(arena.weapons.size()==1 and arena.weapons[0].kind==K.LASER,"jump from below draws enabled weapon")
 	check(a.position.y>=593.9 and a.velocity.y>=0,"solid block stops upward movement")
@@ -98,7 +111,6 @@ func run():
 	await tick(1300)
 	check(arena.weapons.is_empty(),"ground expiry")
 	await reset()
-	check(arena.snap_aim(Vector2(1,-0.8),1).is_equal_approx(Vector2(1,-1).normalized()),"diagonal aim")
 	var first = equip(K.PISTOL)
 	var second = equip(K.SHOTGUN)
 	check(not first.holder and a.item==second,"swap drops previous")
@@ -236,7 +248,7 @@ func run():
 	arena._unhandled_key_input(event)
 	check(a.item.kind==K.ROCKET,"shortcut 5 equips launcher")
 	await physics_frame
-	a.step(DT,0,true,true,false)
+	a.step(DT,0,true,true)
 	a.item.fire()
 	check(not a.is_on_floor() and arena.shots.is_empty(),"jump cancels bracing")
 	arena.explode(b.position+Vector2(140,-32),true)
@@ -261,4 +273,4 @@ func run():
 func brace():
 	for i in 20:
 		await physics_frame
-		a.step(DT,0,true,false,false)
+		a.step(DT,0,true,false)
