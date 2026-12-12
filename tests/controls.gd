@@ -29,13 +29,18 @@ func run():
 	change_scene_to_file("res://match.tscn")
 	await scene_changed
 	menu = root.get_node("Settings")
+	var cues := []
+	menu.menu_audio.triggered.connect(func(cue): cues.append(cue))
 	menu.bindings.path = "user://test-bindings-"+str(OS.get_process_id())+".cfg"
 	menu.bindings.slots = menu.Layout.DEFAULTS.duplicate(true)
 	await press(KEY_ESCAPE)
 	check(menu.visible and paused,"Esc opens and pauses")
 	var left = current_scene.remaining
+	cues.clear()
+	menu.next_tick = 0
 	await press(KEY_DOWN)
 	await press(KEY_ENTER)
+	check(cues.has(&"menu_tick") and cues.has(&"menu_select"),"keyboard navigation and selection audio while paused")
 	check(menu.editing and current_scene.remaining==left,"keyboard navigation and paused clock")
 	if not menu.editing:
 		menu.controls_page()
@@ -72,6 +77,7 @@ func run():
 	check(other.slots==menu.bindings.slots and other.slots[0][3]==KEY_W,"reload from disk")
 	await press(KEY_ESCAPE)
 	check(not paused and not menu.visible,"resume")
+	check(cues.back()==&"menu_back","resume audio")
 	var jump := InputEventKey.new()
 	jump.keycode = KEY_W
 	jump.pressed = true
@@ -82,8 +88,11 @@ func run():
 	Input.parse_input_event(jump)
 	await press(JOY_BUTTON_START,true)
 	check(menu.visible and paused,"controller Start opens")
+	cues.clear()
+	menu.next_tick = 0
 	await press(JOY_BUTTON_DPAD_DOWN,true)
 	await press(JOY_BUTTON_A,true)
+	check(cues.has(&"menu_tick") and cues.has(&"menu_select"),"controller navigation and selection audio")
 	check(menu.editing,"controller can enter controls")
 	if not menu.editing:
 		menu.controls_page()

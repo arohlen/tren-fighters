@@ -7,6 +7,10 @@ const FIRE := [&"snap", &"thump", &"chatter", &"crack", &"launch", &"lob", &"sla
 # Each layer is [delay ms, length ms, start Hz, end Hz, tone gain,
 # filtered noise gain, noise smoothing coefficient, attack ms].
 const LAYERS := {
+	&"menu_tick": [[0,58,940,740,.25,.06,.65,2]],
+	&"menu_select": [[0,94,590,660,.38,0,0,3],[46,128,920,990,.32,0,0,4]],
+	&"menu_back": [[0,96,780,660,.34,0,0,3],[45,124,530,440,.30,0,0,4]],
+	&"menu_adjust": [[0,75,480,555,.32,.08,.42,2]],
 	&"bonk": [[0,195,510,132,.72,.26,.4,1],[9,128,882,530,.27,0,0,3]],
 	&"squeak": [[0,94,590,1580,.42,0,0,4],[65,135,1660,420,.39,.11,.5,2]],
 	&"impact": [[0,295,205,42,.86,1.1,.37,1],[39,290,418,84,.41,.62,.18,2]],

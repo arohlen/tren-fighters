@@ -20,9 +20,12 @@ var shake := 1.0
 var flashes := 1.0
 var blood := true
 var axis_ready := {}
+var menu_audio := preload("res://weapon_audio.gd").new()
+var next_tick := 0
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(menu_audio)
 	layer = 50
 	bindings.restore()
 	restore_preferences()
@@ -74,6 +77,8 @@ func close_menu():
 
 func page(x,y,w,h):
 	for child in get_children():
+		if child==menu_audio:
+			continue
 		remove_child(child)
 		child.queue_free()
 	var shade := ColorRect.new()
@@ -100,6 +105,31 @@ func label(text,x,y,size:=18,tint:=Color.WHITE) -> Label:
 	panel.add_child(node)
 	return node
 
+func menu_cue(cue: StringName):
+	var now := Time.get_ticks_msec()
+	if cue in [&"menu_tick",&"menu_adjust"] and now<next_tick:
+		return
+	next_tick = now+65
+	menu_audio.play(cue)
+
+func bind_menu_sound(control: Control,back := false):
+	# Wait until the page has assigned initial focus.
+	bind_navigation.call_deferred(control)
+	if control is OptionButton or control is MenuButton:
+		control.get_popup().id_pressed.connect(func(_id): menu_cue(&"menu_select"))
+	elif control is CheckButton:
+		control.toggled.connect(func(_on): menu_cue(&"menu_select"))
+	elif control is BaseButton:
+		control.pressed.connect(menu_cue.bind(&"menu_back" if back else &"menu_select"))
+
+func bind_navigation(control):
+	if not is_instance_valid(control) or not control.is_inside_tree():
+		return
+	control.mouse_entered.connect(menu_cue.bind(&"menu_tick"))
+	control.focus_entered.connect(func():
+		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			menu_cue(&"menu_tick"))
+
 func button(title,x,y,w,h,action,primary:=false) -> Button:
 	var node := Button.new()
 	node.text = title
@@ -118,6 +148,7 @@ func button(title,x,y,w,h,action,primary:=false) -> Button:
 		node.add_theme_stylebox_override(state,style)
 		if primary:
 			node.add_theme_color_override("font_"+("color" if state=="normal" else state+"_color"),Color("101326"))
+	bind_menu_sound(node,title in ["Back","Cancel","Resume","Main menu","Leave LAN"])
 	node.pressed.connect(action)
 	panel.add_child(node)
 	return node
@@ -139,8 +170,10 @@ func main_page():
 		slider.step = 5
 		slider.value = get(key)*100
 		panel.add_child(slider)
+		bind_menu_sound(slider)
 		slider.value_changed.connect(func(amount):
 			set(key,amount/100.0)
+			menu_cue(&"menu_adjust")
 			value.text = "%d%%" % amount
 			if save_preferences()!=OK:
 				warning.text = "Could not save settings.")
@@ -150,6 +183,7 @@ func main_page():
 	toggle.text = "Cartoon blood and stains"
 	toggle.button_pressed = blood
 	panel.add_child(toggle)
+	bind_menu_sound(toggle)
 	toggle.toggled.connect(func(enabled):
 		blood = enabled
 		if save_preferences()!=OK:
@@ -270,6 +304,7 @@ func listen(event):
 	if code<0:
 		return
 	if draft.change(col,listening.y,code):
+		menu_cue(&"menu_select")
 		refresh()
 	else:
 		note.text = "Reserved shortcut or unsupported input. Try another, or press Esc to cancel."
@@ -279,12 +314,16 @@ func _input(event):
 	var start: bool = event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START
 	if escape or start:
 		get_viewport().set_input_as_handled()
+		if visible:
+			menu_cue(&"menu_back")
 		if not visible:
 			var current = get_tree().current_scene
 			var session = current.get("lan") if current else null
 			if session and session.page in ["local","host","join","custom"]:
+				menu_cue(&"menu_back")
 				session.main_menu()
 			else:
+				menu_cue(&"menu_select")
 				open_menu()
 		elif listening.x>=0:
 			refresh()

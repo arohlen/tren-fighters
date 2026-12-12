@@ -18,6 +18,16 @@ func run():
 	var prefs = root.get_node("Settings")
 	prefs.preference_path = "user://test-presentation-%d.cfg" % OS.get_process_id()
 	check(lan.page=="title" and game.arena==null,"static main menu")
+	var cues := []
+	prefs.menu_audio.triggered.connect(func(cue): cues.append(cue))
+	await process_frame
+	var hover := InputEventMouseMotion.new()
+	hover.position = ui.first_button.get_global_rect().get_center()
+	root.push_input(hover,true)
+	check(cues.has(&"menu_tick"),"title hover audio")
+	ui.first_button.pressed.emit()
+	check(cues.back()==&"menu_select","menu selection audio")
+	lan.main_menu()
 	lan.setup("custom")
 	var row = ui.rows[0]
 	row[0].text = "Nova"
@@ -25,6 +35,7 @@ func run():
 	row[2].select(6)
 	ui.save_looks()
 	prefs.open_menu()
+	prefs.next_tick = 0
 	for node in prefs.panel.get_children():
 		if node is HSlider:
 			node.value = 5
@@ -32,6 +43,7 @@ func run():
 		if node is CheckButton:
 			node.button_pressed = true
 			node.button_pressed = false
+	check(cues.has(&"menu_adjust"),"slider audio")
 	prefs.close_menu()
 	prefs.looks[0] = ["",0,0]
 	prefs.blood = true

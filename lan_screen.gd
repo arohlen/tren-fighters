@@ -14,6 +14,7 @@ var maps
 var pool
 var goal
 var seconds
+@onready var prefs = get_node("/root/Settings")
 
 func _ready():
 	lan = get_parent()
@@ -63,6 +64,7 @@ func button(title,x,y,width,action,primary:=false):
 			node.add_theme_stylebox_override(state,style)
 		for state in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
 			node.add_theme_color_override(state,Color("111329"))
+	prefs.bind_menu_sound(node,title in ["Back","Unready"])
 	node.pressed.connect(action)
 	panel.add_child(node)
 	return node
@@ -74,6 +76,7 @@ func option(values,x,y,width) -> OptionButton:
 	for value in values:
 		menu.add_item(str(value))
 	panel.add_child(menu)
+	prefs.bind_menu_sound(menu)
 	return menu
 
 func field(value,x,y,width,limit):
@@ -114,7 +117,6 @@ func title(note):
 		status = label(note,53,656,16,Color("ffd477"))
 
 func save_looks():
-	var prefs = get_node("/root/Settings")
 	for i in rows.size():
 		var row = rows[i]
 		prefs.looks[i] = [row[0].text,row[1].selected,row[2].selected]
@@ -140,7 +142,6 @@ func browser(note):
 	label("Choose a default name, color and accessory for each player." if custom else ("Two can share a keyboard. For 3–4 players, add a pad per extra seat." if mode=="local" else "Keyboard + mouse for one fighter. Add a controller per extra seat."),34,158,15,SOFT)
 	var seats := option(["1 player","2 players","3 players","4 players"],35,195,150)
 	seats.visible = not custom
-	var prefs = get_node("/root/Settings")
 	for i in 4:
 		var y := 250+i*49
 		var row := [field("",34,y,175,10),option(lan.Stage.NAMES,220,y,135),option(lan.Stage.LOOKS,366,y,180)]
@@ -219,6 +220,7 @@ func choices(title,values,x,y,width):
 	menu.position = Vector2(x,y)
 	menu.custom_minimum_size = Vector2(width,38)
 	panel.add_child(menu)
+	prefs.bind_menu_sound(menu)
 	var popup := menu.get_popup()
 	popup.hide_on_checkable_item_selection = false
 	for i in values.size():
