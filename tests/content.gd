@@ -15,6 +15,9 @@ func run():
 	game.set_physics_process(false)
 	game.lan.handle_key(KEY_L)
 	var ui = game.lan.screen
+	check(ui.selected(ui.pool)==game.arena.K.values(),"rarity headers preserve pickup IDs")
+	ui.pool.id_pressed.emit(game.arena.K.PRE)
+	check(not ui.selected(ui.pool).has(game.arena.K.PRE) and ui.selected(ui.pool).size()==8,"toggle pickup across tier headers")
 	ui.show_rows(1)
 	ui.rows[0][2].select(8)
 	ui.hazards.select(1)
@@ -75,7 +78,7 @@ func run():
 					await physics_frame
 					a._physics_process(1.0/120)
 					check(fighter.item!=null and fighter.is_on_floor(),"Warehouse ground pickup "+str(side))
-				a.explode(Vector2(640,470))
+				t.blast(Vector2(640,488),28)
 				check(t.gone and t.bodies[8].collision_layer==0,"blast breaks bridge")
 				var snapshot = game.lan.replica.capture(game)
 				t.gone = false

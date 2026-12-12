@@ -8,13 +8,13 @@ Randomly assign predefined spawns with comparable access to weapon blocks. Freez
 
 When one fighter remains, keep play running at normal speed for three full seconds, even if the elimination occurred on the last clock tick. Controls, attacks, projectiles and hazards stay active. Award the point only if the fighter survives the entire window. If nobody remains, immediately declare a scoreless draw. Announce the result and animate the scoreboard between rounds.
 
-One hit from a weapon attack kills, including your own explosions and ricochets. Thrown swords kill on contact, grenades activate on throw and other thrown items cause knockdown. Falling out of the arena also eliminates a fighter. If the last fighters die simultaneously, award no point and start the next round normally.
+Lethal equipment hits eliminate in one hit, including your own rebounds. Tren Rage absorbs one such hit. Falling out of the arena also eliminates a fighter. If the last fighters die simultaneously, award no point and start the next round normally.
 
 ## Combat
 
-Draw uniformly from enabled weapons. Abandoned weapons blink briefly before disappearing after 15 seconds on the ground. Held weapons never expire. Trying to fire an empty weapon produces a click and a puff of smoke. Projectiles pass through each other. Punches, kicks, shooting and throws work in midair.
+Crates draw from common (60%), rare (30%) and legendary (10%) tiers. Skip disabled tiers and weight the remaining tiers proportionally. Every enabled pickup in a tier has the same chance. Cooldown is five seconds. Silver, purple and gold effects identify tiers.
 
-Everyone starts unarmed. Jump into a block from below to release a random weapon. It pops out, bounces and lands on the platform. Press pickup with empty hands to take a nearby weapon. Press it again to throw the held weapon, even near another one. Show the block's five-second cooldown. Carry one weapon at a time. No reserve ammo. Empty weapons can still be thrown.
+Everyone starts unarmed. Jump into the underside of a crate, then collect the item with Pickup. Carry one at a time. Use activates an item. Pickup or Throw discards it for nonlethal knockdown, even near another pickup. Discards become collectible on landing. Abandoned items blink before expiring after 15 seconds on the ground. Held items never expire. Projectiles pass through each other.
 
 Punch and kick have dedicated buttons and remain available while armed. Neither deals damage. Both interrupt actions. Prevent repeated stun locks during tuning.
 
@@ -22,25 +22,27 @@ Punch and kick have dedicated buttons and remain available while armed. Neither 
 |---|---|---|
 | Punch | Strong push, possible ring-out | 0.15 s stun |
 | Kick | Slight push and disarm | 0.25 s stun |
-| Throw gun | Nonlethal knockdown | 0.5 s recovery |
+| Discard | Nonlethal knockdown | 0.5 s recovery |
 
 A kicked weapon flies free. Other fighters can grab it immediately. The disarmed fighter must wait 0.5 seconds before picking it back up.
 
-Fire and throw horizontally in the direction the fighter faces.
+### Gym pickups
 
-| Weapon | Ammo | Behavior |
-|---|---:|---|
-| Pistol | 6 | Semi-automatic, 350 px range |
-| Shotgun | 2 | Wide spread, short range, strong recoil opposite aim |
-| Machine gun | 20 | Rapid, inaccurate fire, 420 px range |
-| Sniper | 1 | Fast visible projectile, aiming line and recoil opposite aim |
-| Rocket launcher | 1 | Requires a grounded crouch to shoulder and fire. Strongest recoil, accelerates from 450 to 1,950 px/s in 0.4 seconds, 155 px blast radius. |
-| Grenade | Single use | Use or throw consumes the item immediately. It bounces before exploding. |
-| Sword | Unlimited | Close-range sweep or lethal throw |
-| Laser gun | 3 | Shots bounce off walls |
-| Chicken Nugget | Unlimited | Press use three times near grounded rivals to convert them. Practice shortcut 9. |
+| Key | Pickup | Uses | Behavior |
+|---|---|---|---|
+| 1 | Dumbbell | 1 | Heavy arc, one lethal bounce, breaks the Warehouse bridge. |
+| 2 | Weight Plate | 1 | Piercing disc standing, rolling with two rebounds crouched, diagonal dive with one bounce in air. |
+| 3 | Barbell | Unlimited | Wind up for 0.25 s, spin for 0.8 s, then 0.6 s dizzy. Active spins resist punches. |
+| 4 | Kettlebell | Unlimited | Swing forward with momentum, even airborne. Cooldown 0.8 s. |
+| 5 | Protein Shaker | 1 | Hold to shake, release to spray chocolate shake for 0.12–0.24 s. Droplets fall and splash against terrain. Full pressure at 1 s. Bursts at 1.55 s and knocks the user down. |
+| 6 | Forbidden Pre-Workout | 1 | Drink for 0.4 s. Gain 80% speed, 50% attack speed and 30% jump height for 8 s, then crash for 2 s. |
+| 7 | Smelling Salts | 1 | Instant 205 px nonlethal shockwave, disarm and upward hop. |
+| 8 | Tren Rage | 1 | A 0.6 s syringe animation activates the buff. Absorb one lethal equipment hit. Random aim error up to 40 degrees and melee overswing persist for the full 12 s. |
+| 9 | Chicken Nugget | Unlimited | Convert nearby rivals with two pulses. |
 
-Both fighters must be grounded and within 108 pixels. Each pulse briefly stuns opponents. Progress expires after 1.35 seconds without a hit. Converted fighters wear a red, gold and green tam and show their captain's player number. Converting a captain brings their followers along. Each living opponent converted earns the converting player one point immediately. If all survivors belong to one team with a living convert, the captain earns the round point immediately, even if the captain is out. Teams and accessories reset next round.
+Common pickups occupy slots 1–4, rare 5–7 and legendary 8–9. Different supplements stack. Repeating one refreshes it. An interrupted supplement stays in hand unless disarmed. Shields cannot prevent falls, hazards or conversion. Each attack can strike a given fighter only once.
+
+Nugget pulses reach 165 pixels even in the air. Each hit stuns for 0.35 seconds. Progress expires after three seconds without a hit. Converted fighters wear a red, gold and green tam and show their captain's player number. Converting a captain brings their followers along. Each living opponent converted earns the converting player one point immediately. If all survivors belong to one team with a living convert, the captain earns the round point immediately, even if the captain is out. Teams and accessories reset next round.
 
 ## Maps and movement
 
@@ -56,7 +58,7 @@ After a wall jump, touch the ground or jump from another wall before reusing tha
 
 ## Presentation
 
-Keep active play HUD-free. Show no names, scores, ammo counters, timer or health bars. Use distinct player colors, thick rounded limbs, flexible spines, oversized circular heads, static white eyes, small rounded hands and feet, and subtle ground shadows. No facial expressions.
+Keep active play HUD-free. Show no names, scores, ammo counters, timer or health bars. Use distinct player colors, thick rounded limbs, flexible spines, oversized circular heads, static white eyes, small rounded hands and feet, and subtle ground shadows. Show small circular timers above boosted fighters, with a shield while protected. Exaggerate faces during supplement effects.
 
 Blend procedural poses without delaying input. Include breathing, weight shifts, leaning strides, jump crouch and extension, velocity-driven falling, landing compression, braced wall slides, torso rotation on punches, counterbalanced kicks and weapon grips. Accessories follow movement and fly off on death. Offer sunglasses, cowboy hat, Viking helmet, headband, top hat, crown, beanie and mohawk.
 
@@ -82,7 +84,7 @@ Design the simulation for multiplayer from day one. Start automated tests alongs
 
 1. Movement playground with procedural animation, collisions and platforming.
 2. Local combat with punches, kicks, disarms and ragdolls.
-3. Weapon blocks, pickups and all eight weapons. Test interactions and eliminations.
+3. Weapon blocks, pickups and all nine pickups. Test interactions and eliminations.
 4. Round flow, scoring and map transitions. Test simultaneous deaths and timeouts.
 5. LAN hosting, discovery, synchronization and lobby. Test prediction, synchronization and disconnects.
 6. Five finished maps, hazards and customization.

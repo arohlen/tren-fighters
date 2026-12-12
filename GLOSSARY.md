@@ -20,13 +20,13 @@ The stick figure a player controls during a **Round**.
 The loss of a **Fighter** for the rest of a **Round** after one lethal hit or a fall out of the arena.
 
 **Weapon Block**:
-A solid, reusable block that stops an upward jump and releases a random weapon when struck from below.
+A solid, reusable supplement crate that stops an upward jump and releases a random weapon when struck from below.
 
 **Disarm**:
 The forced loss of a held weapon after a kick.
 
 **Weapon Throw**:
-A toss of the held weapon. Guns knock a **Fighter** down, swords eliminate on contact and grenades activate.
+A nonlethal discard that knocks down a fighter. Using a pickup activates its distinct effect.
 
 **Draw**:
 A scoreless **Round** caused by a **Timeout** or the elimination of every **Fighter** before a point is awarded.

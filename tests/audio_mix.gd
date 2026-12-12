@@ -25,7 +25,7 @@ func run():
 	sfx.play(&"bonk")
 	failed = sfx.voices.any(func(v): return v.playing)
 	prefs.volume = 1
-	for cue in sfx.FIRE + [&"bonk",&"squeak",&"impact",&"menu_tick",&"menu_select",&"menu_back",&"menu_adjust"]:
+	for cue in sfx.FIRE + sfx.CALLS.keys() + [&"shatter",&"legend",&"roar",&"swing",&"spray"] + [&"bonk",&"squeak",&"impact",&"menu_tick",&"menu_select",&"menu_back",&"menu_adjust"]:
 		capture.clear_buffer()
 		sfx.play(cue)
 		await create_timer(0.35).timeout

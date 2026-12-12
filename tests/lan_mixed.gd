@@ -13,7 +13,7 @@ func run():
 	if server:
 		lan.host_game([["Alpha",0,0],["Beta",1,1]])
 		if not lan.host:
-			quit(1)
+			await finish(game,1)
 			return
 		lan.toggle_ready()
 		print("HOST LISTENING")
@@ -30,7 +30,7 @@ func run():
 			if joined:
 				print("PASS host disconnect ",lan.screen.status.text)
 				print("Received volley ",volley)
-				quit(0 if jumped and volley and lan.screen.visible and lan.page=="title" else 1)
+				await finish(game,0 if jumped and volley and lan.screen.visible and lan.page=="title" else 1)
 				return
 			continue
 		if not joined and not server:
@@ -44,7 +44,7 @@ func run():
 		if ticks==1:
 			print("PASS four seats ",lan.active)
 			if game.arena.colors[0]==game.arena.colors[2] or game.arena.players[2].look!=6:
-				quit(1)
+				await finish(game,1)
 				return
 		if not server and ticks in [15,25]:
 			var event := InputEventKey.new()
@@ -56,17 +56,23 @@ func run():
 			jumped = true
 		if server and ticks==50:
 			for p in game.arena.players:
-				lan.game.arena.summon(p,game.arena.K.SHOTGUN)
+				lan.game.arena.summon(p,game.arena.K.PLATE)
 				p.item.aim = Vector2.UP
 				p.item.sync_grip()
 				p.item.fire()
-		if not server and lan.replica.items.size()>=10:
+		if not server and lan.replica.items.size()>=4:
 			volley = true
 		if server and ticks==120:
 			print("Mixed guest jump ",jumped)
 			lan.back()
 			await create_timer(0.35).timeout
-			quit(0 if jumped else 1)
+			await finish(game,0 if jumped else 1)
 			return
 	print("FAIL mixed timeout")
-	quit(1)
+	await finish(game,1)
+
+func finish(scene,code):
+	scene.lan.leave()
+	scene.queue_free()
+	await create_timer(0.35).timeout
+	quit(code)

@@ -35,22 +35,28 @@ func run():
 	a._unhandled_key_input(key)
 	check(not q.dead,"practice 0 leaves opponent alive")
 	a.practice = false
-	a.summon(q,a.K.LASER)
+	a.summon(q,a.K.BARBELL)
 	for n in 4:
 		await physics_frame
 		a._physics_process(dt)
+	p.position.y -= 50
+	q.position = p.position+Vector2(155,0)
+	p.step(dt,0,false,false)
+	q.step(dt,0,false,false)
 	p.item.fire()
+	check(not p.is_on_floor() and not q.is_on_floor() and q.stun==0.35,"airborne pulse at extended range")
+	c.advance(2.9)
 	check(c.marks[1]==1 and q.stun>0 and c.voice.stream==c.PULSE,"first pulse and short clip")
-	c.advance(1.5)
+	c.advance(0.11)
 	check(c.marks[1]==0,"partial conversion expires")
-	for hit in 3:
+	for hit in 2:
 		for n in 68:
 			await physics_frame
 			a._physics_process(dt)
 		var previous = c.voice.get_stream_playback()
 		p.item.fire()
 		check(c.voice.playing and c.voice.get_stream_playback()!=previous,"pulse restarts playback")
-		if hit < 2:
+		if hit < 1:
 			check(c.marks[1]==hit+1 and q.look!=HAT,"progress before conversion")
 	check(c.teams==[0,0] and q.look==HAT and not q.dead,"converted fighter wears the tam")
 	check(c.voice.stream==c.PULSE and c.voice.playing,"short clip on conversion")

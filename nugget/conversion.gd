@@ -4,8 +4,8 @@ signal recruited(player: int, count: int)
 
 const PULSE = preload("res://nugget/Bombaclat.wav")
 const GOLD := Color("ffca48")
-const RADIUS := 108.0
-const REQUIRED := 3
+const RADIUS := 165.0
+const REQUIRED := 2
 var teams := []
 var marks := []
 var claiming := []
@@ -34,8 +34,6 @@ func advance(dt):
 				marks[i] = 0
 
 func pulse(user):
-	if not user.is_on_floor():
-		return
 	var player: int = arena.players.find(user)
 	var team: int = teams[player]
 	var count := 0
@@ -43,14 +41,16 @@ func pulse(user):
 	converted = false
 	for i in teams.size():
 		var p = arena.players[i]
-		if p.dead or teams[i] == team or not p.is_on_floor() or user.position.distance_to(p.position) > RADIUS:
+		if p.dead or teams[i] == team or user.position.distance_to(p.position) > RADIUS:
 			continue
 		if claiming[i] != team:
 			marks[i] = 0
 		claiming[i] = team
-		window[i] = 1.35
+		window[i] = 3.0
 		marks[i] += 1
-		p.stun = maxf(p.stun,0.22)
+		if p.item:
+			p.item.cancel()
+		p.stun = maxf(p.stun,0.35)
 		if marks[i] == REQUIRED:
 			# A captain brings their followers along. A follower can switch alone.
 			for j in teams.size():
@@ -104,10 +104,10 @@ func _draw():
 			continue
 		var point: Vector2 = p.position - Vector2(0,99)
 		if marks[i]:
-			for j in REQUIRED:
-				var pos := point + Vector2(11*(j-1),0)
-				draw_circle(pos,5,Color("221530"))
-				draw_circle(pos,3.5,GOLD if j < marks[i] else Color("62435b"))
+			draw_circle(point,11,Color("221530"))
+			draw_circle(point,8,Color("c96416"))
+			draw_circle(point-Vector2(1,2),6,GOLD)
+			draw_circle(point+Vector2(2,-4),2,Color.LIGHT_YELLOW)
 		elif teams[i] != i:
 			var color: Color = arena.players[teams[i]].ink
 			draw_rect(Rect2(point-Vector2(17,9),Vector2(34,18)),Color("19142c"))

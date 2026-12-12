@@ -156,12 +156,15 @@ func _physics_process(dt):
 			pickup_nearest(p)
 		if p.item and p.stun<=0:
 			var w = p.item
-			w.aim = Vector2(p.facing,0)
+			if w.phase not in [w.Phase.ACTIVE,w.Phase.POUR]:
+				w.aim = Vector2(p.facing,0)
 			w.sync_grip()
 			if throw_pressed:
 				w.toss()
-			elif (pressed&32) or (w.kind==K.MACHINE and frame[1]&32):
+			elif pressed&32 and p.attack==Fighter.Strike.NONE:
 				w.fire()
+			elif not (frame[1]&32):
+				w.discharge()
 	terrain.contacts()
 	resolve()
 
@@ -185,50 +188,39 @@ func advance_weapons(dt):
 
 func pickup_nearest(p):
 	var center: Vector2 = p.position-Vector2(0,24)
-	var closest = null
-	var distance := 60.0
-	for shot in shots:
-		if not is_instance_valid(shot) or shot.is_queued_for_deletion() or shot.kind != K.GRENADE:
-			continue
-		var d := center.distance_to(shot.position)
-		if d <= distance:
-			closest = shot
-			distance = d
-	if closest and not p.dead and p.stun <= 0:
-		var caught = spawn_weapon(K.GRENADE, closest.position)
-		caught.fuse = closest.lifetime
-		if caught.take(p):
-			closest.hide()
-			closest.queue_free()
-			return
-		caught.queue_free()
 	weapons.sort_custom(func(a,b): return center.distance_squared_to(a.position)<center.distance_squared_to(b.position))
 	for w in weapons:
 		if w.take(p):
 			return
 
-func attack_with(w):
-	if w.kind == K.NUGGET:
-		conversion.pulse(w.holder)
+func launch(w):
+	var shot := preload("res://shot.gd").new()
+	add_child(shot)
+	shots.append(shot)
+	shot.launch(w)
+
+func weapon_hit(p):
+	if p.shield and p.rage>0:
+		p.shield = false
+		p.flex = 0.45
+		ring(p.position-Vector2(0,32),52,Color.CYAN)
+		sfx.play(&"shatter")
 		return
-	sfx.play(sfx.FIRE[w.kind])
-	if w.kind==K.SWORD:
-		for p in players:
-			var offset: Vector2 = p.position-w.holder.position
-			if p!=w.holder and offset.length()<68 and offset.normalized().dot(w.aim)>0.2:
-				sfx.play(&"clang")
-				eliminate(p)
-		return
-	var spread := [0.0]
-	if w.kind==K.SHOTGUN:
-		spread = [-0.32,-0.16,0,0.16,0.32]
-	elif w.kind==K.MACHINE:
-		spread = [randf_range(-0.10,0.10)]
-	for angle in spread:
-		var shot := preload("res://shot.gd").new()
-		add_child(shot)
-		shots.append(shot)
-		shot.launch(w,w.aim.rotated(angle))
+	hit_stop = 0.04
+	eliminate(p)
+
+func shockwave(user):
+	user.velocity.y = -320
+	user.scream = 0.5
+	ring(user.position-Vector2(0,32),205,Color.AQUA)
+	for p in players:
+		var delta_pos: Vector2 = p.position-user.position
+		if p==user or p.dead or delta_pos.length()>205:
+			continue
+		var side := 1 if delta_pos.x>=0 else -1
+		p.receive(Fighter.Strike.KICK,side)
+		p.velocity = Vector2(side*1150,-460)
+		p.stun = 0.38
 
 func fade(node):
 	var tween: Tween = node.create_tween()
@@ -253,28 +245,6 @@ func ring(point,radius,color):
 	line.create_tween().tween_property(line,"scale",Vector2.ONE,0.14)
 	fade(line)
 
-func rocket_launch(point):
-	ring(point,32,Color("ffcc64"))
-
-func explode(point,rocket:=false):
-	terrain.blast(point,155 if rocket else 115)
-	sfx.play(&"boom" if rocket else &"blast")
-	var radius := 155 if rocket else 115
-	ring(point,radius,Color.ORANGE_RED)
-	ring(point,radius*0.73,Color.GOLD)
-	if rocket:
-		ring(point,65,Color("fff5bf"))
-	for p in players:
-		var delta_pos: Vector2 = p.position-Vector2(0,32)-point
-		if not p.dead and delta_pos.length()<=radius:
-			if rocket:
-				p.velocity = delta_pos.normalized()*480+Vector2.UP*300
-			eliminate(p)
-
-func empty_click(point):
-	ring(point,14,Color.LIGHT_GRAY)
-	sfx.play(&"empty")
-
 func resolve():
 	# Collect both contacts before applying stun so simultaneous hits trade.
 	var hits := []
@@ -287,11 +257,13 @@ func resolve():
 		var kind = attacker.impact()
 		if kind == Fighter.Strike.NONE:
 			continue
-		var point: Vector2 = attacker.position + Vector2(30*attacker.facing,-23 if attacker.low else -38)
+		var point: Vector2 = attacker.position + Vector2(0,-23 if attacker.low else -38)+Vector2(30*attacker.facing,0).rotated(attacker.overswing)
 		for target in players:
 			if target == attacker or target.dead or target.protection > 0:
 				continue
 			var bounds := Rect2(target.position-Vector2(13,target.collider.shape.size.y),target.collider.shape.size)
+			if kind==Fighter.Strike.PUNCH and target.item and target.item.spinning():
+				continue
 			if bounds.intersects(Rect2(point-Vector2(17,10),Vector2(34,20))):
 				hits.append([target,kind,attacker.facing])
 	for hit in hits:

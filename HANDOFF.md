@@ -19,7 +19,7 @@ Run `tests/content.gd` like the rounds suite. Run `tests/preview.gd -- --maps` w
 ## LAN play
 
 1. Run the same project revision on each computer. Choose **Host LAN Game** or **Join LAN Game** from the main menu. Choose a name, color and one of nine looks for each local seat. Connect one controller per extra seat. Color conflicts use the next available color.
-2. One computer chooses the win target, round time, maps, hazards and weapon pool and clicks **Host LAN game**. Others choose the host from the list or enter the host's LAN IP and click **Join**. Use 127.0.0.1 for another process on the same machine.
+2. All peers need the same gym roster build (TREN/4). One computer chooses the win target, round time, maps, hazards and weapon pool and clicks **Host LAN game**. Others choose the host from the list or enter the host's LAN IP and click **Join**. Use 127.0.0.1 for another process on the same machine.
 3. Practice movement in the lobby. Click **Ready** once per computer, including the host. The host clicks **Start match** with two to four fighters. Late joiners spectate until the next round. The host presses Space for a rematch.
 4. **Esc** or controller **Start** opens the menu. Choose Leave LAN to return to a fresh local match. Leaving as host ends everyone's match and returns guests to the title with an explanation.
 
@@ -84,9 +84,9 @@ weapon_audio.gd caches synthesized weapon, round, melee and elimination cues and
 | Throw item | Right click or T | O | Left bumper |
 | Twerk | V | H | D-pad up |
 
-Hit the underside of a solid gold diamond block, then jump around it to reach the pickup. Press pickup again to throw the held item. Both use and throw consume a grenade immediately. Hold fire for the machine gun. Fire and throw straight ahead. Crouch on the ground to shoulder and fire the launcher.
+Jump into a supplement crate from below to release a pickup. Use activates the item. Pickup or Throw discards it for nonlethal knockdown. Crouch to roll a plate, stand to throw a disc or jump to dive it downwards. Release a charged shaker at the whistle before it bursts. A nugget takes two pulses within three seconds, including in the air.
 
-Playground shortcuts equip a fresh weapon directly. Use 1 pistol, 2 shotgun, 3 machine gun, 4 sniper, 5 launcher, 6 grenade, 7 sword, 8 laser or 9 chicken nugget. Hold Y with the number for Coral. R resets the scene. Keep these testing shortcuts out of competitive matches.
+Playground shortcuts equip 1 Dumbbell, 2 Weight Plate, 3 Barbell, 4 Kettlebell, 5 Protein Shaker, 6 Forbidden Pre-Workout, 7 Smelling Salts, 8 Tren Rage or 9 Chicken Nugget. Hold Y with the number for Coral. R resets the scene. Keep these testing shortcuts out of competitive matches.
 
 Hold crouch and press jump to drop through a ledge. Jump again in the air or against a wall. The first pad controls Coral and the second controls Mint. The extra keyboard layout allows testing without a controller.
 
@@ -99,7 +99,7 @@ arena.gd gathers inputs and draws the training arena. fighter.gd advances each f
 - [Host authority and movement prediction](docs/adr/0001-host-authority.md)
 - [Multiple players on one computer](docs/adr/0002-local-and-lan-players.md)
 
-The intended feel is a fast, comedic 2D platform fighter with expressive body movement and responsive controls. Duck Game inspired the scramble for random weapons. Use original characters, levels and assets. The key visual test is whether even an unarmed stick figure feels fluid and alive while moving, with a completely static face.
+The intended feel is a fast, comedic 2D platform fighter with expressive body movement and responsive controls. Duck Game inspired the scramble for random weapons. Use original characters, levels and assets. The key visual test is whether even an unarmed stick figure feels fluid and alive while moving, with exaggerated reactions to supplements.
 
 ## Suggested milestone 1 acceptance checks
 

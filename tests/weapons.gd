@@ -45,7 +45,7 @@ func _initialize():
 
 func run():
 	await reset()
-	var nearby = arena.spawn_weapon(K.PISTOL,a.position-Vector2(0,24))
+	var nearby = arena.spawn_weapon(K.DUMBBELL,a.position-Vector2(0,24))
 	arena.network_inputs = [[0.0,16,Vector2.UP],arena.NEUTRAL]
 	arena._physics_process(DT)
 	check(a.item == nearby,"pickup takes a nearby weapon")
@@ -53,41 +53,14 @@ func run():
 	check(a.item == nearby,"holding pickup keeps the weapon")
 	arena.network_inputs[0][1] = 0
 	arena._physics_process(DT)
-	arena.spawn_weapon(K.SHOTGUN,a.position-Vector2(0,24))
+	arena.spawn_weapon(K.PLATE,a.position-Vector2(0,24))
 	arena.network_inputs[0][1] = 16
 	arena._physics_process(DT)
 	check(not a.item and nearby.thrown and nearby.velocity == Vector2.RIGHT*740,"second pickup throws forward even near another weapon")
 	await reset()
-	equip(K.GRENADE).toss()
-	var live = arena.shots[0]
-	await tick(34)
-	check(live.velocity.x < 0 and not b.dead, "grenade rebounds off opponent")
-	arena.pickup_nearest(b)
-	check(b.item != null and live.is_queued_for_deletion(), "opponent catches live grenade")
-	var caught_time: float = b.item.fuse
-	await tick(5)
-	b.item.aim = Vector2.LEFT
-	b.item.sync_grip()
-	b.item.fire()
-	live = arena.shots.back()
-	check(is_equal_approx(live.lifetime,caught_time-5*DT), "rethrow preserves countdown")
-	await tick(30)
-	arena.pickup_nearest(a)
-	check(a.item != null and a.item.fuse < caught_time, "original thrower catches return")
-	await tick(120)
-	check(a.dead and not a.item and cues.count(&"blast")==1, "held grenade expires once")
-	await reset()
-	equip(K.GRENADE).fire()
-	await tick(3)
-	arena.pickup_nearest(a)
-	check(a.item != null and a.item.fuse > 0, "thrower can recover own grenade")
-	var dropped = a.item
-	dropped.release(1)
-	await tick(5)
-	check(is_equal_approx(dropped.fuse,1.45-8*DT), "dropped grenade stays live")
-	await reset()
 	var hashes := {}
-	for clip in arena.sfx.clips.values():
+	for cue in arena.sfx.LAYERS:
+		var clip = arena.sfx.clips[cue]
 		var data: PackedByteArray = clip.data
 		var peak := 0
 		for i in range(0,data.size(),2):
@@ -96,12 +69,12 @@ func run():
 			hashes[hash(data)] = true
 	check(hashes.size()==arena.sfx.LAYERS.size(),"distinct non-silent audio clips without clipping")
 	a.position.x = 310
-	arena.enabled = [K.LASER]
+	arena.enabled = [K.PRE]
 	for i in 12:
 		await physics_frame
 		a.step(DT,0,false,i==0)
 		arena.blocks[0].bump(a)
-	check(arena.weapons.size()==1 and arena.weapons[0].kind==K.LASER,"jump from below draws enabled weapon")
+	check(arena.weapons.size()==1 and arena.weapons[0].kind==K.PRE,"jump from below draws enabled weapon")
 	check(a.position.y>=593.9 and a.velocity.y>=0,"solid block stops upward movement")
 	await tick(120)
 	check(arena.weapons[0].is_on_floor() and arena.weapons[0].bounced,"bounce and settle")
@@ -111,171 +84,201 @@ func run():
 	await tick(1300)
 	check(arena.weapons.is_empty(),"ground expiry")
 	await reset()
-	var first = equip(K.PISTOL)
-	var second = equip(K.SHOTGUN)
-	check(not first.holder and a.item==second,"swap drops previous")
-	second.ammo = 0
-	cues.clear()
-	second.fire()
-	check(cues.size()==1 and cues.has(&"empty"),"empty weapon clicks only")
-	check(arena.shots.is_empty(),"empty click")
-	second.toss()
-	await tick(28)
-	check(not b.dead and b.stun>0.4 and not a.item,"nonlethal thrown empty weapon")
+	var counts := [0,0,0]
+	for i in 10000:
+		counts[Weapon.TIERS[Weapon.roll(K.values())]] += 1
+	check(abs(counts[0]-6000)<350 and abs(counts[1]-3000)<350 and abs(counts[2]-1000)<350,"weighted tiers")
+	check(Weapon.roll([K.NUGGET])==K.NUGGET,"disabled tiers redistribute")
+	for k in K.values():
+		arena.summon(a,k)
+		check(a.item.kind==k,"shortcut "+Weapon.TITLES[k])
 	await reset()
-	var sword = equip(K.SWORD)
-	sword.toss()
-	await tick(26)
-	check(b.dead and not a.dead and not sword.thrown,"thrown sword eliminates opponent")
-	for kind in [K.SHOTGUN,K.SNIPER]:
-		await reset()
-		var gun = equip(kind)
-		var start = a.position.x
-		gun.fire()
-		await tick(20)
-		check(a.position.x < start-(100 if kind==K.SHOTGUN else 75),K.keys()[kind]+" stronger recoil")
-		check(not a.is_on_floor() and a.position.y<620,K.keys()[kind]+" airborne recoil")
+	equip(K.DUMBBELL).fire()
+	check(a.item==null and arena.shots.size()==1,"dumbbell spends immediately")
+	await tick(40)
+	check(b.dead,"dumbbell direct hit")
 	await reset()
-	var left = equip(K.SHOTGUN)
-	left.aim = Vector2.LEFT
-	left.sync_grip()
-	left.fire()
-	await tick(20)
-	check(a.position.x>525,"recoil follows aim instead of facing")
+	a.position.x = 100
+	a.facing = -1
+	equip(K.DUMBBELL).fire()
 	await tick(45)
-	left.ammo = 0
-	var resting = a.position
-	left.fire()
-	await tick(18)
-	check(a.position.is_equal_approx(resting),"no recoil on empty click")
-	for k in K.values():
-		await reset()
-		if k==K.NUGGET:
-			var snack = equip(k)
-			snack.fire()
-			check(arena.conversion.sequence==1 and not arena.conversion.marks[1],"nugget pulse respects range")
-			continue
-		if k==K.SWORD:
-			b.position.x = 550
-		var w = equip(k)
-		cues.clear()
-		if k==K.ROCKET:
-			w.fire()
-			check(cues.is_empty(),"blocked launch silent")
-			check(w.ammo==1 and arena.shots.is_empty(),"standing cannot launch")
-			await brace()
-			check(a.shouldering() and w.position.y<a.position.y-20,"launcher raised")
-		w.fire()
-		var expected = [&"snap",&"thump",&"chatter",&"crack",&"launch",&"lob",&"slash",&"zap"][k]
-		check(cues.count(expected)==1 and cues.front()==expected,K.keys()[k]+" plays once")
-		if k!=K.GRENADE and k!=K.SWORD:
-			var tip = [Vector2(20.5,-2),Vector2(34.5,-2),Vector2(30.5,-1.5),Vector2(46.5,-1.5),Vector2(29.5,-1.5),null,null,Vector2(35,-2)][k]
-			check(arena.shots.all(func(s): return s.position.is_equal_approx(w.position+tip)),K.keys()[k]+" starts at sprite tip")
-		if k==K.GRENADE:
-			check(not a.item and w.is_queued_for_deletion() and arena.shots.size()==1,"grenade consumed on use")
-		else:
-			check(w.ammo==[5,1,19,0,0,0,-1,2][k],K.keys()[k]+" ammo")
-		if k==K.SHOTGUN:
-			check(arena.shots.size()==5,"spread")
-		if k==K.SNIPER:
-			await tick(1)
-			check(not b.dead and arena.shots.size()==1 and arena.shots[0].position.x>w.position.x+46.5,"sniper travels before hit")
-		if k==K.GRENADE:
-			await tick(92)
-			check(arena.shots[0].rebounds>0 and not b.dead,"grenade bounces before fuse")
-			await tick(75)
-			b.position = arena.shots[0].position+Vector2(0,20)
-		if k==K.ROCKET:
-			await tick(20)
-			check(not a.is_on_floor() and a.position.y<610,"launcher lifts crouched shooter")
-		await tick(90)
-		if k==K.ROCKET:
-			check(a.position.x<370,"rocket kickback")
-			check(cues.has(&"boom"),"rocket explosion audio")
-		if k==K.GRENADE:
-			check(cues.has(&"bounce") and cues.has(&"blast"),"grenade bounce and blast audio")
-		if k==K.SWORD:
-			check(cues.has(&"clang"),"sword contact audio")
-		check(b.dead and not a.dead,K.keys()[k]+" elimination")
+	check(a.dead,"wall rebound can eliminate thrower")
 	await reset()
-	var diagonal = equip(K.PISTOL)
-	diagonal.aim = Vector2(-1,-1).normalized()
-	diagonal.sync_grip()
-	diagonal.fire()
-	check(arena.shots[0].position.is_equal_approx(diagonal.to_global(Vector2(20.5,2))),"mirrored diagonal tip")
-	await reset()
-	b.position.x = 532
-	await tick(2)
-	equip(K.SNIPER).fire()
-	await tick(2)
-	check(b.dead,"close target inside sprite reach")
-	await reset()
-	var grenade = equip(K.GRENADE)
-	grenade.toss()
-	check(not a.item and grenade.is_queued_for_deletion() and arena.shots.size()==1,"throw also uses grenade")
-	await reset()
-	var laser = equip(K.LASER)
-	laser.aim = Vector2.LEFT
-	cues.clear()
-	laser.fire()
-	await tick(120)
-	check(cues.has(&"ricochet"),"laser reflection audio")
-	check(a.dead,"ricochet self elimination")
-	await reset()
-	b.position.x = 1100
-	var fast = equip(K.ROCKET)
-	await brace()
-	fast.fire()
-	var missile = arena.shots[0]
+	equip(K.PLATE).fire()
+	check(arena.shots.back().mode==arena.shots.back().Mode.DISC,"standing disc")
 	await tick(24)
-	check(is_equal_approx(missile.velocity.length(),1200),"rocket gains speed")
+	check(b.dead,"disc hits")
+	await reset()
+	arena.blocks[0].position = Vector2(875,610)
+	a.step(DT,0,true,false)
+	equip(K.PLATE).fire()
+	var roll = arena.shots.back()
+	await tick(40)
+	check(roll.mode==roll.Mode.ROLL and b.dead and absf(roll.position.y-614)<2,"rolling plate follows floor")
+	await tick(48)
+	check(roll.rebounds==1,"roll reflects off wall")
+	await reset()
+	a.step(DT,0,false,true)
+	equip(K.PLATE).fire()
+	var dive = arena.shots.back()
+	check(dive.mode==dive.Mode.DIVE and dive.velocity.y>0,"airborne dive")
+	await tick(8)
+	check(dive.rebounds==1 and dive.velocity.y<0,"diving plate bounces")
+	await reset()
+	b.position.x = 555
+	var bar = equip(K.BARBELL)
+	check(absf(bar.position.y-a.neck_position().y-a.position.y)<9,"bar rests at shoulders")
+	bar.fire()
 	await tick(26)
-	check(is_equal_approx(missile.velocity.length(),1950),"rocket reaches speed cap")
-	await tick(6)
-	check(b.dead and not a.dead,"full speed rocket hits distant fighter")
+	check(not b.dead,"barbell windup")
+	b.shield = true
+	b.rage = 12
+	await tick(40)
+	check(bar.spinning() and is_zero_approx(bar.rotation) and absf(bar.turn())>TAU,"fighter turns around the vertical axis")
+	check(not b.shield and not b.dead,"one spin breaks shield once")
+	await tick(66)
+	check(a.item==bar and a.stun>0,"barbell retained through dizziness")
+	a.velocity.x = 95
+	await tick(1)
+	check(a.tumble==0 and a.lean==0 and a.neck_position().x==0,"spin recovery stays upright with momentum")
+	await tick(75)
+	check(not a.spin_recovery and a.tumble==0,"spin finishes upright")
+	bar.fire()
+	await tick(35)
+	check(b.dead,"second spin eliminates")
 	await reset()
-	var rocket = equip(K.ROCKET)
-	await brace()
-	rocket.aim = Vector2.DOWN
-	rocket.sync_grip()
-	rocket.fire()
-	await tick(15)
-	check(a.dead,"explosive self elimination")
+	equip(K.BARBELL).fire()
+	arena.network_inputs = [[-1.0,0,Vector2.ZERO],arena.NEUTRAL]
+	for i in 135:
+		await physics_frame
+		arena._physics_process(DT)
+	check(a.spin_recovery and a.velocity.x<0,"moving into spin recovery")
+	var released_x: float = a.position.x
+	arena.network_inputs[0] = arena.NEUTRAL
+	for i in 24:
+		await physics_frame
+		arena._physics_process(DT)
+	check(a.spin_recovery and absf(a.position.x-released_x)<7 and a.velocity.x==0 and a.stride<0.03,"stick release stops walking during recovery")
 	await reset()
-	for k in K.values():
-		arena.summon(b,k)
-		check(b.item.kind==k and b.item.ammo==Weapon.CAPACITY[k],"summon "+K.keys()[k])
+	var bell = equip(K.KETTLEBELL)
+	for direction in [-1,1]:
+		a.facing = direction
+		bell.aim = Vector2(direction,0)
+		bell.sync_grip()
+		check(a.near_hand_carry() and is_equal_approx(a.grip_position().x,-6.0*direction),"kettlebell uses dumbbell carry side")
+		check(bell.to_global(Vector2(0,-13)*Weapon.BELL_SCALE).is_equal_approx(a.to_global(a.grip_position())),"handle meets near hand")
+	bell.fire()
+	await tick(37)
+	check(a.position.x>580 and a.item==bell and b.dead,"kettlebell carries attacker through swing")
+	var distances := []
+	for axis in [0.0,1.0]:
+		await reset()
+		b.position.x = 1000
+		a.velocity.x = axis*a.SPEED
+		var start: float = a.position.x
+		var swing = equip(K.KETTLEBELL)
+		swing.fire()
+		var lowest := -INF
+		for i in 58:
+			await physics_frame
+			arena.advance_weapons(DT)
+			a.step(DT,axis,false,false)
+			var center := swing.to_global(Vector2(0,6)*Weapon.BELL_SCALE) as Vector2
+			lowest = maxf(lowest,center.y+15*Weapon.BELL_SCALE-a.position.y)
+		distances.append(a.position.x-start)
+		check(lowest<=0,"bell stays above feet")
+	print("Standing and running swing distances ",distances)
+	check(absf(distances[0]-distances[1])<1,"running does not extend kettlebell lunge")
+	await reset()
+	arena.network_inputs = [[0.0,32,Vector2.ZERO],arena.NEUTRAL]
+	var shaker = equip(K.SHAKER)
+	var high := INF
+	var low := -INF
+	for i in 125:
+		arena._physics_process(DT)
+		high = minf(high,shaker.position.y)
+		low = maxf(low,shaker.position.y)
+	check(low-high>20,"hand visibly shakes bottle")
+	arena.network_inputs[0][1] = 0
+	arena._physics_process(DT)
+	check(a.item.phase==Weapon.Phase.POUR and arena.shots[0].power==1,"charged spray releases from held shaker")
+	check(arena.shots[0].position.is_equal_approx(a.item.to_global(Weapon.SPOUT)),"spray starts at nozzle")
+	await tick(20)
+	check(b.dead,"spray connects")
+	await tick(12)
+	check(not a.item and arena.shots.size()==1,"shaker spent once after discharge")
+	await reset()
+	b.rage = 12
+	b.shield = true
+	var tap = equip(K.SHAKER)
+	tap.fire()
+	tap.discharge()
+	await tick(34)
+	check(not b.shield and not b.dead,"one burst can only hit once")
+	await reset()
+	arena.blocks[0].position = Vector2(595,589)
 	await tick(2)
-	check(arena.weapons.size()==1,"summoning replaces previous weapon")
-	var event := InputEventKey.new()
-	event.pressed = true
-	event.keycode = KEY_5
-	arena._unhandled_key_input(event)
-	check(a.item.kind==K.ROCKET,"shortcut 5 equips launcher")
-	await physics_frame
-	a.step(DT,0,true,true)
-	a.item.fire()
-	check(not a.is_on_floor() and arena.shots.is_empty(),"jump cancels bracing")
-	arena.explode(b.position+Vector2(140,-32),true)
-	check(b.dead and not a.dead,"larger rocket blast")
-	for kind in [K.PISTOL,K.MACHINE]:
-		for margin in [-1,1]:
-			await reset()
-			a.position.x = 350
-			await tick(2)
-			var gun = equip(kind)
-			var limit := 350 if kind==K.PISTOL else 420
-			b.position.x = gun.projectile_origin().x+limit+13+margin
-			await tick(2)
-			gun.fire()
-			# Isolate distance from random spread.
-			var shot = arena.shots[0]
-			shot.velocity = Vector2.RIGHT*shot.velocity.length()
-			await tick(80)
-			check(b.dead==(margin<0) and arena.shots.is_empty(),K.keys()[kind]+" range margin "+str(margin))
-	quit(int(failures>0))
-
-func brace():
+	var blocked = equip(K.SHAKER)
+	blocked.fire()
+	blocked.discharge()
+	await tick(34)
+	check(not b.dead,"solid crate stops the spray")
+	await reset()
+	equip(K.SHAKER).fire()
+	await tick(190)
+	check(not a.item and a.stun>0 and a.foam>0 and not a.dead,"overcharge knocks down")
+	await reset()
+	equip(K.PRE).fire()
+	await tick(12)
+	a.receive(a.Strike.PUNCH,1)
+	check(a.item and a.item.phase==a.item.Phase.IDLE and a.boost==0,"punch interrupts consumption")
+	await reset()
+	equip(K.PRE).fire()
+	await tick(50)
+	check(a.boost>7 and a.tempo()==1.5 and not a.item,"pre-workout consumed")
+	var syringe = equip(K.RAGE)
+	syringe.fire()
+	await tick(40)
+	var tip: Vector2 = syringe.to_global(Vector2(17,0)*Weapon.SYRINGE_SCALE)
+	var thigh: Vector2 = a.to_global(a.hip_position()+a.raised_knee()*0.58)
+	check(tip.distance_to(thigh)<3 and not a.shield,"Tren Rage reaches the thigh before activation")
+	await tick(35)
+	check(a.rage>11 and a.shield and a.boost>0,"different buffs stack")
+	a.tick_buffs(7.5)
+	check(a.crash>0 and a.boost==0,"crash after boost")
+	arena.weapon_hit(a)
+	check(not a.dead and not a.shield and a.rage>0,"first hit absorbed")
+	arena.weapon_hit(a)
+	check(a.dead,"second hit kills")
+	await reset()
+	arena.summon(b,K.BARBELL)
+	equip(K.SALTS).fire()
+	check(not a.item and not b.item and not b.dead and b.velocity.x>1000 and a.velocity.y<0,"salts disarm and launch")
+	await reset()
+	a.rage = 12
+	a.shield = true
+	a.position.y = 700
+	arena.resolve()
+	check(a.dead,"ring-out bypasses shield")
+	await reset()
+	var discard = equip(K.BARBELL)
+	discard.toss()
+	await tick(25)
+	check(not b.dead and b.stun>0 and not discard.take(a) and discard.awaiting_landing,"discard knocks down without becoming catchable")
+	await reset()
+	var interrupted = equip(K.RAGE)
+	interrupted.fire()
+	await tick(35)
+	a.receive(a.Strike.KICK,1)
+	check(a.item==null and not a.shield and interrupted.phase==interrupted.Phase.IDLE,"kick interrupts Tren Rage")
+	await reset()
+	a.boost = 8
 	for i in 20:
 		await physics_frame
-		a.step(DT,0,true,false)
+		a.step(DT,-1,false,false)
+	check(is_equal_approx(a.velocity.x,-648),"boosted movement speed")
+	a.step(DT,0,false,true)
+	check(is_equal_approx(a.velocity.y,-800*sqrt(1.3)),"boosted jump height")
+	arena.queue_free()
+	await create_timer(0.25).timeout
+	quit(int(failures>0))

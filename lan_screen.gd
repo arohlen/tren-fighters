@@ -212,7 +212,7 @@ func rules_form(y):
 	seconds = option([30,45,60,90,120],671,y+60,101)
 	seconds.select(2)
 	maps = choices("All maps",lan.Stage.MAPS,786,y+60,266)
-	pool = choices("All weapons",["Pistol","Shotgun","Machine gun","Sniper","Rocket","Grenade","Sword","Laser","Chicken Nugget"],575,y+114,477)
+	pool = choices("All pickups",preload("res://weapon.gd").TITLES,575,y+114,477)
 
 func choices(title,values,x,y,width):
 	var menu := MenuButton.new()
@@ -224,15 +224,22 @@ func choices(title,values,x,y,width):
 	var popup := menu.get_popup()
 	popup.hide_on_checkable_item_selection = false
 	for i in values.size():
+		var gear = preload("res://weapon.gd")
+		if values==gear.TITLES and i in [0,4,7]:
+			popup.add_separator(gear.RARITY[gear.TIERS[i]],100+i)
 		popup.add_check_item(values[i],i)
-		popup.set_item_checked(i,true)
+		var index := popup.item_count-1
+		popup.set_item_checked(index,true)
+		if values==gear.TITLES:
+			popup.set_item_tooltip(index,gear.BRANDS[i])
 	popup.id_pressed.connect(func(i):
-		popup.set_item_checked(i,not popup.is_item_checked(i))
+		var index := popup.get_item_index(i)
+		popup.set_item_checked(index,not popup.is_item_checked(index))
 		menu.text = "%d / %d %s   ▾" % [selected(popup).size(),values.size(),title.substr(4)])
 	return popup
 
 func selected(popup):
-	return range(popup.item_count).filter(func(i): return popup.is_item_checked(i))
+	return range(popup.item_count).filter(func(i): return popup.is_item_checked(i)).map(func(i): return popup.get_item_id(i))
 
 func show_rows(index):
 	for i in rows.size():

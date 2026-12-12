@@ -20,16 +20,17 @@ func capture(game) -> Array:
 	var objects := []
 	for p in arena.players:
 		# Preserve LAN snapshot indices for the two retired movement fields.
-		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,0.0,p.recoil_x,p.extra,0.0,p.stride,p.air,p.squat,p.lean,p.phase,p.slide,p.emote.action,p.emote.serial])
+		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,0.0,p.recoil_x,p.extra,0.0,p.stride,p.air,p.squat,p.lean,p.phase,p.slide,p.emote.action,p.emote.serial,p.rage,p.shield,p.boost,p.crash,p.foam,p.flex,p.scream,p.overswing,p.spin_recovery])
 	for w in arena.weapons:
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
-			var row := [w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.ammo,w.timer,not w.blink_off]
-			if w.fuse > 0:
-				row.append(w.fuse)
+			var row := [w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.phase,w.timer,not w.blink_off,w.deviation,w.thrown,w.idle,w.pour_duration]
 			objects.append(row)
 	for s in arena.shots:
 		if is_instance_valid(s) and not s.is_queued_for_deletion():
-			objects.append([s.get_instance_id(),s.kind,s.position,s.rotation,s.trail_length])
+			var row := [s.get_instance_id(),s.kind,s.position,s.rotation,s.trail_length,s.mode,s.power]
+			if s.mode==s.Mode.SPRAY:
+				row.append_array([s.drops,s.speeds,s.radii])
+			objects.append(row)
 	return [arena.layout,game.phase,game.remaining,game.number,game.scores,game.winner,game.timeout,
 		fighters,objects,arena.blocks.map(func(b): return b.cooldown),
 		arena.hazards,arena.terrain.elapsed,arena.terrain.collapse,arena.terrain.gone,arena.conversion.snapshot()]
@@ -78,6 +79,17 @@ func apply(game,state,active,id):
 		p.tumble = f[9]
 		p.recoil_x = f[11]
 		p.extra = f[12]
+		p.rage = f[22]
+		p.shield = f[23]
+		p.boost = f[24]
+		p.crash = f[25]
+		p.foam = f[26]
+		p.flex = f[27]
+		p.scream = f[28]
+		p.overswing = f[29]
+		p.spin_recovery = f[30]
+		if p.spin_recovery:
+			p.lean = 0
 		if initial or not local:
 			p.stride = f[14]
 			p.air = f[15]
@@ -96,13 +108,15 @@ func apply(game,state,active,id):
 	for row in state[8]:
 		var key = row[0]
 		seen[key] = true
-		var shot: bool = row.size()==5
+		var shot: bool = row.size() in [7,10]
 		if not items.has(key):
 			var node
 			if shot:
 				node = preload("res://shot.gd").new()
 				node.kind = row[1]
-				node.tint = Color(arena.Weapon.PALETTE[row[1]])
+				node.mode = row[5]
+				node.power = row[6]
+				node.setup()
 			else:
 				node = arena.Weapon.new(row[1])
 			arena.add_child(node)
@@ -116,12 +130,19 @@ func apply(game,state,active,id):
 			obj.rotation = row[3]
 		if shot:
 			obj.trail_length = row[4]
+			if obj.mode==obj.Mode.SPRAY:
+				obj.drops = row[7].duplicate()
+				obj.speeds = row[8]
+				obj.radii = row[9]
 		else:
 			obj.holder = null if row[4]<0 else arena.players[row[4]]
 			obj.aim = row[5]
-			obj.ammo = row[6]
+			obj.phase = row[6]
 			obj.timer = row[7]
-			obj.fuse = row[9] if row.size() > 9 else -1.0
+			obj.deviation = row[9]
+			obj.thrown = row[10]
+			obj.idle = row[11]
+			obj.pour_duration = row[12]
 			obj.show_expiry(not row[8])
 			if obj.holder:
 				obj.holder.item = obj
@@ -141,12 +162,19 @@ func animate(game,frames,id,active,dt):
 		var p = arena.players[i]
 		if p.dead:
 			continue
+		if p.item and p.item.spinning() and ticks_left>0:
+			# Animate between host snapshots without resolving attacks on the client.
+			p.item.timer = minf(0.8,p.item.timer+dt*p.tempo())
+		elif p.item and p.item.kind in [arena.K.KETTLEBELL,arena.K.SHAKER,arena.K.RAGE] and ticks_left>0:
+			if p.item.phase!=p.item.Phase.IDLE:
+				p.item.timer += dt*(1.0 if p.item.phase in [p.item.Phase.POUR,p.item.Phase.CONSUME] else p.tempo())
 		if active[i].peer==id:
 			var correction: Vector2 = corrections[i]*0.25
 			p.position += correction
 			corrections[i] -= correction
 			arena.move_player(i,dt,frames[i],true)
 		else:
+			p.age += dt
 			p.position = p.position.lerp(targets[i][0],0.44)
 			if p.item:
 				p.item.sync_grip()
@@ -158,6 +186,10 @@ func animate(game,frames,id,active,dt):
 	ticks_left -= 1
 	for key in items:
 		var obj = items[key]
+		if not obj is CharacterBody2D and obj.mode==obj.Mode.SPRAY:
+			for i in obj.drops.size():
+				obj.drops[i] += obj.speeds[i]*dt
+			obj.queue_redraw()
 		if obj is CharacterBody2D and obj.holder:
 			continue
 		obj.position = obj.position.lerp(visuals[key][2],weight)

@@ -24,14 +24,23 @@ func bump(fighter):
 		if arena.enabled.is_empty():
 			return
 		cooldown = 5
-		arena.spawn_weapon(arena.enabled.pick_random(),position-Vector2(0,34),Vector2(fighter.facing*90,-265))
+		var kind: int = arena.Weapon.roll(arena.enabled)
+		var tier: int = arena.Weapon.TIERS[kind]
+		arena.ring(position,[37,63,112][tier],[Color.SILVER,Color.MEDIUM_PURPLE,Color.GOLD][tier])
+		arena.sfx.play([&"clang",&"rare",&"legend"][tier])
+		if tier==2:
+			arena.sfx.play(&"lightweight" if kind==arena.K.RAGE else &"rep")
+		arena.spawn_weapon(kind,position-Vector2(0,34),Vector2(fighter.facing*90,-265))
 		queue_redraw()
 		return
 
 func _draw():
 	draw_rect(Rect2(-20,-20,40,40),Color("201532"))
-	draw_rect(Rect2(-17,-17,34,34),Color("594964") if cooldown else Color("ffcb51"))
+	draw_rect(Rect2(-17,-17,34,34),Color("594964") if cooldown else Color("adff54"))
 	draw_rect(Rect2(-17,13,34*(1-cooldown/5),4),Color("fff3ae"))
-	var diamond := PackedVector2Array([Vector2(0,-12),Vector2(10,-2),Vector2(0,8),Vector2(-10,-2)])
-	draw_colored_polygon(diamond,Color("422340"))
-	draw_circle(Vector2(0,-2),4,Color("ffebe0") if not cooldown else Color("92799b"))
+	for x in [-16,12]:
+		draw_rect(Rect2(x,-17,4,29),Color("34223f"))
+	draw_rect(Rect2(-8,-8,16,16),Color("251e3b"))
+	draw_rect(Rect2(-9,-12,18,3),Color("251e3b"))
+	draw_line(Vector2(-5,0),Vector2(5,0),Color.WHITE,3)
+	draw_line(Vector2(0,-5),Vector2(0,5),Color.WHITE,3)

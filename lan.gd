@@ -2,7 +2,7 @@ extends Node
 
 const PORT := 28760
 const DISCOVERY := 28761
-const MAGIC := "TREN/3"
+const MAGIC := "TREN/4"
 const Stage = preload("res://arena.gd")
 var page := ""
 var opened := false
@@ -408,7 +408,7 @@ func control(stage: int,seat: int,axis: float,buttons: int,aim: Vector2):
 func publish():
 	if frame%replica.SNAPSHOT_TICKS!=0 or ready_peers.size()<2:
 		return
-	# Keep every ENet datagram below its MTU, including during shotgun volleys.
+	# Keep every ENet datagram below its MTU, including during simultaneous attacks.
 	var raw := var_to_bytes([active,replica.capture(game)])
 	var payload := raw.compress(FileAccess.COMPRESSION_FASTLZ)
 	var count := ceili(float(payload.size())/CHUNK)

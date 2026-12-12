@@ -6,7 +6,7 @@ Update the status and evidence after each playable build. See [DESIGN.md](DESIGN
 |---|---|---|---|
 | 1 | Movement playground | Playable · validation pending | Responsive platforming, procedural animation, collisions and tests |
 | 2 | Local combat | Playable · validation pending | Punch, kick, disarm and ragdoll interactions |
-| 3 | Weapons | Playable · validation pending | Blocks, pickups, ammo and eight weapons |
+| 3 | Weapons | Playable · validation pending | Supplement crates and nine gym pickups |
 | 4 | Round system | Playable · validation pending | Scoring, draws, timeout and map transitions |
 | 5 | LAN | Playable · cross-device validation pending | Lobby, discovery, mixed seats and synchronization |
 | 6 | Content | Playable · playtesting pending | Five maps, hazards and customization |
@@ -33,10 +33,9 @@ Update the status and evidence after each playable build. See [DESIGN.md](DESIGN
 ## Milestone 3 evidence
 
 - [x] Three rechargeable blocks, random drops, manual swaps, pickup locks, blinking and expiry.
-- [x] Eight weapon types, eight-direction aim, ammo limits, empty feedback and nonlethal throws.
-- [x] 66 weapon checks plus all 37 movement and combat checks passed on Godot 4.8 macOS. Coverage includes solid blocks, grenade consumption, sprite tip alignment, sniper travel, close-range contacts, airborne recoil, lethal sword throws, launcher bracing, rocket acceleration and practice summons. Inspected the redesigned pickups and shoulder pose in rendered previews.
-- [x] Added 17 weapon effects. All 118 automated gameplay and audio checks passed. Verified all eight attack sounds through the muted Godot mixer on macOS.
-- [ ] Playtest weapon balance, gamepad aiming, keyboard sharing and sound levels during simultaneous attacks. Verify Windows separately.
+- [x] Nine gym pickups with weighted rarity, stance attacks, timed supplements, conversion and nonlethal discards.
+- [x] Procedural equipment art, synthesized effects, two announcer clips and LAN snapshots.
+- [ ] Playtest weapon balance, controller attacks, keyboard sharing and sound levels during simultaneous attacks. Verify Windows separately.
 
 ## Milestone 4 evidence
 

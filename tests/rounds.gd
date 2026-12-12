@@ -34,15 +34,15 @@ func run():
 	check(game.phase==game.Phase.COUNTDOWN and first.players[0].position==pos,"countdown freezes movement")
 	await tick(game.remaining)
 	check(game.phase==game.Phase.PLAY and not game.overlay.visible,"HUD-free play")
-	first.summon(first.players[0],first.K.PISTOL)
+	first.summon(first.players[0],first.K.PLATE)
 	first.players[0].item.fire()
 	first.eliminate(first.players[1])
 	await tick(1)
 	check(game.scores==[0,0] and game.phase==game.Phase.SURVIVAL and Engine.time_scale==1.0,"normal speed without early point")
-	var bullet = first.shots[0]
-	var x = bullet.position.x
+	var plate = first.shots[0]
+	var x = plate.position.x
 	await tick(1)
-	check(bullet.position.x!=x and not game.overlay.visible,"projectiles continue without overlay")
+	check(plate.position.x!=x and not game.overlay.visible,"projectiles continue without overlay")
 	await tick(358)
 	check(game.winner==-1 and game.scores==[0,0],"no score before final survival tick")
 	await tick(1)
@@ -70,11 +70,15 @@ func run():
 	var survivor = game.arena.players[0]
 	game.arena.eliminate(game.arena.players[1])
 	await tick(30)
-	game.arena.summon(survivor,game.arena.K.GRENADE)
-	survivor.item.aim = Vector2.DOWN
+	survivor.position = Vector2(120,400)
+	game.arena.summon(survivor,game.arena.K.DUMBBELL)
+	survivor.item.aim = Vector2.LEFT
 	survivor.item.fire()
-	await tick(180)
-	check(survivor.dead and game.phase==game.Phase.RESULT and game.winner==-1 and game.scores==[1,0],"survivor can attack and lose the point to a delayed explosion")
+	var rebound = game.arena.shots.back()
+	rebound.rebounds = 1
+	rebound.position = survivor.position-Vector2(0,32)
+	await tick(2)
+	check(survivor.dead and game.phase==game.Phase.RESULT and game.winner==-1 and game.scores==[1,0],"survivor can attack and lose the point to a rebound")
 	await tick(game.remaining)
 	game.arena.sfx.triggered.connect(func(cue): cues.append(cue))
 	await tick(game.remaining)

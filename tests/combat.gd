@@ -30,7 +30,7 @@ func run():
 	b = arena.players[1]
 	a.position.x = 598
 	b.position.x = 640
-	var item = arena.spawn_weapon(arena.K.PISTOL,Vector2(640,610))
+	var item = arena.spawn_weapon(arena.K.DUMBBELL,Vector2(640,610))
 	await tick(25)
 	check(item.take(b),"manual pickup")
 	for kind in [Strike.NONE,Strike.PUNCH,Strike.KICK]:

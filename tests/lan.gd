@@ -30,7 +30,7 @@ func run():
 		lan.screen.rows[0][0].text = "Host"
 		lan.screen.host_pressed()
 		if not lan.host:
-			quit(1)
+			await finish(game,1)
 			return
 		lan.toggle_ready()
 		print("HOST LISTENING")
@@ -45,14 +45,14 @@ func run():
 		if not lan.online:
 			if was_online:
 				print("PASS disconnect returned to browser")
-				quit(0)
+				await finish(game,0)
 				return
 			continue
 		was_online = true
 		if lan.lobby:
 			if launched:
 				print("PASS disconnect returned to lobby")
-				quit(0)
+				await finish(game,0)
 				return
 			if role=="guest" and not ready_sent:
 				ready_sent = true
@@ -73,20 +73,20 @@ func run():
 					print("PASS spectating")
 			if late and game.number==2 and game.seats==3 and game.scores==[1,0,0]:
 				print("PASS late entry with zero points")
-				quit(0)
+				await finish(game,0)
 				return
 			continue
 		if game.number==2:
 			if stage==0:
 				print("ROUND 2 ",game.scores," input ",saw_input," weapon ",saw_weapon," shot ",saw_shot)
 				if game.scores.slice(0,2)!=[1,0] or not saw_input or not saw_weapon or not saw_shot:
-					quit(1)
+					await finish(game,1)
 					return
 				print("PASS score and new round")
 				stage = 1
 			if role=="guest" and game.phase==game.Phase.PLAY:
 				lan.back()
-				quit(0)
+				await finish(game,0)
 				return
 			continue
 		if game.phase==game.Phase.PLAY:
@@ -98,7 +98,7 @@ func run():
 				event.pressed = local_ticks==12
 				Input.parse_input_event(event)
 			if role=="host" and local_ticks==1:
-				game.arena.summon(game.arena.players[0],game.arena.K.PISTOL)
+				game.arena.summon(game.arena.players[0],game.arena.K.PLATE)
 			if role=="host" and local_ticks==25:
 				var w = game.arena.players[0].item
 				w.aim = Vector2.UP
@@ -114,7 +114,13 @@ func run():
 					saw_shot = true
 				if local_ticks==240:
 					game.arena.eliminate(guest)
-			elif lan.replica.items.size()>1:
+			elif lan.replica.items.values().any(func(obj): return not obj is CharacterBody2D):
 				saw_shot = true
 	print("FAIL timeout ",role," ",lan.online," ",lan.lobby," ",game.phase," ",game.number)
-	quit(1)
+	await finish(game,1)
+
+func finish(scene,code):
+	scene.lan.leave()
+	scene.queue_free()
+	await create_timer(0.35).timeout
+	quit(code)
