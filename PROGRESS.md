@@ -53,3 +53,9 @@ Update the status and evidence after each playable build. See [DESIGN.md](DESIGN
 - [x] Three macOS Godot processes over loopback verified discovery replies, ready state, guest movement, shots, scoring, late spectating, zero-point entry and return to lobby.
 - [x] Two processes over direct IP verified four simulated seats, guest jumping, a simultaneous projectile volley and host departure. Inspected setup and lobby previews. All 154 local regression checks passed.
 - [ ] Test discovery broadcasts between physical computers, macOS/Windows interoperability, physical controllers and gameplay under real network delay and packet loss.
+
+## Controls menu
+
+- [x] Esc / Start menu with keyboard, mouse, stick, trigger and button bindings. Saved locally across launches. Local pause and neutral LAN input.
+- [x] 171 headless checks passed, including 17 controls tests with simulated input. Inspected menu and controls previews.
+- [ ] Confirm navigation, remapping and dead zones with physical controllers.

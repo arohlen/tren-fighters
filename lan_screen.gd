@@ -100,7 +100,7 @@ func browser(note):
 	box(Rect2(94,57,1092,606))
 	label("TREN FIGHTERS",34,25,17,MINT)
 	label("LAN Play",34,49,38)
-	button("Local play   ·   Esc",890,35,165,lan.back)
+	button("Local play",890,35,165,lan.back)
 	label("This computer",34,120,23)
 	label("Keyboard + mouse for one fighter. Add a controller per extra seat.",34,158,15,SOFT)
 	var seats := option(["1 player","2 players","3 players","4 players"],35,195,150)
@@ -208,7 +208,7 @@ func room():
 		return
 	box(Rect2(36,18,1208,190))
 	label("LAN LOBBY",24,14,23,MINT)
-	label("First to %d    /    %ds    /    Esc to leave" % [lan.game.target,lan.game.duration],208,19,17,SOFT)
+	label("First to %d    /    %ds    /    Esc or Start for menu" % [lan.game.target,lan.game.duration],208,19,17,SOFT)
 	for i in lan.roster.size():
 		var r = lan.roster[i]
 		var x: int = 24+i*288

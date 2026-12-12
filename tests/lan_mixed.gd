@@ -12,6 +12,9 @@ func run():
 	var server := OS.get_cmdline_user_args()[0]=="host"
 	if server:
 		lan.host_game([["Alpha",0,false],["Beta",1,true]])
+		if not lan.host:
+			quit(1)
+			return
 		lan.toggle_ready()
 		print("HOST LISTENING")
 	else:

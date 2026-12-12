@@ -31,6 +31,10 @@ var chunks := {}
 const CHUNK := 1100
 var local_defaults := []
 var loopback_only := false
+var game_port: int:
+	get: return 38760 if loopback_only else PORT
+var discovery_port: int:
+	get: return 38761 if loopback_only else DISCOVERY
 
 func _ready():
 	game = get_parent()
@@ -112,7 +116,7 @@ func host_game(choices: Array):
 	var peer := ENetMultiplayerPeer.new()
 	if loopback_only:
 		peer.set_bind_ip("127.0.0.1")
-	var err := peer.create_server(PORT,4)
+	var err := peer.create_server(game_port,4)
 	if err!=OK:
 		screen.notice("Hosting failed. UDP port 28760 may already be in use.")
 		return
@@ -124,7 +128,7 @@ func host_game(choices: Array):
 	if udp:
 		udp.close()
 	udp = PacketPeerUDP.new()
-	var result := udp.bind(DISCOVERY,"127.0.0.1" if loopback_only else "*")
+	var result := udp.bind(discovery_port,"127.0.0.1" if loopback_only else "*")
 	admit(1,choices)
 	if result!=OK:
 		screen.notice("Discovery unavailable. Join by IP.")
@@ -134,7 +138,7 @@ func join_game(address: String, choices: Array):
 		screen.notice("Enter the host's LAN IP address.")
 		return
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_client(address,PORT)!=OK:
+	if peer.create_client(address,game_port)!=OK:
 		screen.notice("Cannot open connection.")
 		return
 	profiles = choices
@@ -143,7 +147,7 @@ func join_game(address: String, choices: Array):
 		udp.close()
 		udp = null
 	multiplayer.multiplayer_peer = peer
-	screen.waiting("Joining "+address+"…   •   Esc to cancel")
+	screen.waiting("Joining "+address+"…   •   Esc for menu")
 
 func _connected():
 	register.rpc_id(1,MAGIC,profiles)
@@ -156,7 +160,7 @@ func _process(dt):
 		if search_time<=0:
 			search_time = 1.5
 			for address in (["127.0.0.1"] if loopback_only else ["255.255.255.255","127.0.0.1"]):
-				udp.set_dest_address(address,DISCOVERY)
+				udp.set_dest_address(address,discovery_port)
 				udp.put_packet(MAGIC.to_utf8_buffer())
 			for address in found.keys():
 				if Time.get_ticks_msec()-found[address][1]>4500:

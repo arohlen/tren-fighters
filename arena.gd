@@ -21,9 +21,7 @@ var blocks := []
 var weapons := []
 var shots := []
 var sfx := preload("res://weapon_audio.gd").new()
-var actions := [[KEY_Q,KEY_T],[KEY_I,KEY_O]]
-var combat_keys := [[KEY_F,KEY_G,KEY_E],[KEY_J,KEY_K,KEY_L]]
-var controls := [[KEY_A,KEY_D,KEY_S,KEY_SPACE,KEY_SHIFT],[KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP,KEY_ENTER]]
+@onready var settings = get_node("/root/Settings")
 
 func _ready():
 	add_child(sfx)
@@ -73,10 +71,6 @@ func _ready():
 		fighter.collision_mask = 3
 		players.append(fighter)
 		add_child(fighter)
-		if i>=2:
-			controls.append([KEY_NONE,KEY_NONE,KEY_NONE,KEY_NONE,KEY_NONE])
-			combat_keys.append([KEY_NONE,KEY_NONE,KEY_NONE])
-			actions.append([KEY_NONE,KEY_NONE])
 
 const NEUTRAL = [0.0,0,Vector2.ZERO]
 var network_inputs := []
@@ -85,47 +79,15 @@ var colors := COLORS.duplicate()
 signal effect(point: Vector2, radius: float, color: Color)
 
 func read_input(index: int, i: int, local_count: int) -> Array:
+	if settings.visible:
+		return NEUTRAL
 	var pads := Input.get_connected_joypads()
-	var keys = controls[i]
-	var axis := float(Input.is_key_pressed(keys[1]))-float(Input.is_key_pressed(keys[0]))
-	var down := Input.is_key_pressed(keys[2])
-	var jump := Input.is_key_pressed(keys[3])
-	var dash := Input.is_key_pressed(keys[4])
-	var punch := Input.is_key_pressed(combat_keys[i][0])
-	var kick := Input.is_key_pressed(combat_keys[i][1])
-	var pickup := Input.is_key_pressed(combat_keys[i][2])
-	var fire := Input.is_key_pressed(actions[i][0])
-	var toss := Input.is_key_pressed(actions[i][1])
-	var aim := Vector2.ZERO
-	var p = players[index]
-	if i==0:
-		fire = fire or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-		toss = toss or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-			aim = get_global_mouse_position()-p.position+Vector2(0,32)
-	else:
-		# Down braces the launcher without forcing Coral to aim at the floor.
-		var brace: bool = p.item!=null and p.item.kind==K.ROCKET
-		aim = Vector2(axis,float(down and not brace)-float(jump))
 	var slot := local_count-1 if i==0 else i-1
-	if pads.size() > slot:
-		var pad := pads[slot]
-		var stick := Input.get_joy_axis(pad,JOY_AXIS_LEFT_X)
-		if absf(stick)>0.2:
-			axis = stick
-		down = down or Input.get_joy_axis(pad,JOY_AXIS_LEFT_Y)>0.5
-		jump = jump or Input.is_joy_button_pressed(pad,JOY_BUTTON_A)
-		dash = dash or Input.is_joy_button_pressed(pad,JOY_BUTTON_X)
-		punch = punch or Input.is_joy_button_pressed(pad,JOY_BUTTON_RIGHT_SHOULDER)
-		kick = kick or Input.is_joy_button_pressed(pad,JOY_BUTTON_B)
-		pickup = pickup or Input.is_joy_button_pressed(pad,JOY_BUTTON_Y)
-		fire = fire or Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_RIGHT)>0.4
-		toss = toss or Input.is_joy_button_pressed(pad,JOY_BUTTON_LEFT_SHOULDER)
-		var right := Vector2(Input.get_joy_axis(pad,JOY_AXIS_RIGHT_X),Input.get_joy_axis(pad,JOY_AXIS_RIGHT_Y))
-		if right.length()>0.3:
-			aim = right
-	var buttons := int(jump)+2*int(dash)+4*int(punch)+8*int(kick)+16*int(pickup)+32*int(fire)+64*int(toss)+128*int(down)
-	return [axis,buttons,aim.normalized()]
+	var pad := pads[slot] if pads.size()>slot else -1
+	var p = players[index]
+	var brace: bool = p.item!=null and p.item.kind==K.ROCKET
+	var mouse: Vector2 = get_global_mouse_position()-p.position+Vector2(0,32)
+	return settings.bindings.sample(i,pad,mouse,brace)
 
 func move_player(i: int, dt: float, frame: Array) -> int:
 	var buttons: int = frame[1]

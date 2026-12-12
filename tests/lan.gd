@@ -29,6 +29,9 @@ func run():
 	if role=="host":
 		lan.screen.rows[0][0].text = "Host"
 		lan.screen.host_pressed()
+		if not lan.host:
+			quit(1)
+			return
 		lan.toggle_ready()
 		print("HOST LISTENING")
 	while Time.get_ticks_msec()-started<24000:

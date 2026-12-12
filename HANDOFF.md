@@ -7,7 +7,7 @@ Milestones 1–5 are playable. See [progress and remaining validation](PROGRESS.
 1. Run the same project revision on each computer. From the F5 game, press **L**. Choose a name, color and Classic or Headband appearance for each local seat. Connect one controller per extra seat. Color conflicts use the next available color.
 2. One computer chooses the win target, round time, maps and weapon pool and clicks **Host LAN game**. Others choose the host from the list or enter the host's LAN IP and click **Join**. Use 127.0.0.1 for another process on the same machine.
 3. Practice movement in the lobby. Click **Ready** once per computer, including the host. The host clicks **Start match** with two to four fighters. Late joiners spectate until the next round. The host presses Space for a rematch.
-4. **Esc** leaves for the LAN browser. Leaving as host ends everyone's match. Esc again returns to a fresh local match.
+4. **Esc** or controller **Start** opens the menu. Choose Leave LAN to return to a fresh local match. Leaving as host ends everyone's match.
 
 The host listens on UDP 28760 for ENet and UDP 28761 for discovery. Use a trusted LAN. If discovery broadcasts are blocked, try direct IP. The lobby lists local IPv4 addresses. Choose the address on the same network as the guests.
 
@@ -15,7 +15,13 @@ lan.gd handles connections, discovery, per-computer ready state, seat ownership 
 
 F5 launches match.tscn. The match controller in match.gd evaluates survivors after all contacts each tick. A lone fighter must survive three more seconds of normal gameplay to score. Zero survivors or multiple survivors at expiry draw. Each new round replaces the entire arena. scoreboard.gd draws only outside play. The three shuffled rooftop layouts are prototypes for map rotation. Themed maps and hazards are milestone 6.
 
-Default play is two fighters. During the first countdown, press 3 with two connected controllers or 4 with three. Mint uses the keyboard and mouse. Controllers in order play Coral, Gold and Iris. Coral also has keyboard controls. At match end use Space, Enter, R or controller Start to rematch. P switches to practice and discards current scores. Press P again to start a new match.
+Default play is two fighters. During the first countdown, press 3 with two connected controllers or 4 with three. Mint uses the keyboard and mouse. Controllers in order play Coral, Gold and Iris. Coral also has keyboard controls. At match end use Space, Enter, R or Start → Rematch. P switches to practice and discards current scores. Press P again to start a new match.
+
+## Input settings
+
+Open Esc or Start → Controls. Select a binding and press the new key, mouse button, pad button, stick direction or trigger. Reusing an input swaps the two assignments. Backspace or controller Back clears a binding. Esc or Start backs out. Choose Save controls to persist settings on this computer in user://controls.cfg. Restore defaults is staged until saved.
+
+settings.gd runs as an autoload so it also works in standalone practice. bindings.gd samples two keyboard layouts, Player 1 mouse actions and one shared pad layout. Local play pauses while the menu is open. LAN play continues with neutral input for all seats on the computer showing the menu. Loopback smoke tests use separate UDP ports 38760 and 38761.
 
 ## Run and verify
 
@@ -27,6 +33,7 @@ Open project.godot in Godot 4.8 and press F5. On macOS from the repository root,
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 "$GODOT" --path .
 "$GODOT" --headless --path . --fixed-fps 120 --script res://tests/movement.gd
+"$GODOT" --headless --path . --fixed-fps 120 --script res://tests/controls.gd
 "$GODOT" --headless --path . --fixed-fps 120 --script res://tests/combat.gd
 "$GODOT" --headless --path . --fixed-fps 120 --script res://tests/weapons.gd
 "$GODOT" --headless --path . --fixed-fps 120 --script res://tests/rounds.gd
@@ -55,7 +62,7 @@ weapon_audio.gd caches 17 weapon effects and six round cues and plays them throu
 | Dash | Shift | Enter | West button |
 | Punch | F | J | Right bumper |
 | Kick | G | K | East button |
-| Pick up | E | L | North button |
+| Pick up | E | U | North button |
 | Aim | Mouse when clicking | Arrow keys | Right stick |
 | Use weapon | Left click or Q | I | Right trigger |
 | Throw item | Right click or T | O | Left bumper |
@@ -64,7 +71,7 @@ Hit the underside of a solid gold diamond block, then jump around it to reach th
 
 Playground shortcuts equip a fresh weapon directly. Use 1 pistol, 2 shotgun, 3 machine gun, 4 sniper, 5 launcher, 6 grenade, 7 sword or 8 laser. Hold Y with the number for Coral. Keys 9 and 0 eliminate Mint and Coral respectively. R resets the scene. Keep these testing shortcuts out of competitive matches.
 
-Hold crouch and press jump to drop through a ledge. Jump again in the air or against a wall. The first pad controls Coral and the second controls Mint. The extra keyboard layout allows testing without a controller. Bindings are currently fixed.
+Hold crouch and press jump to drop through a ledge. Jump again in the air or against a wall. The first pad controls Coral and the second controls Mint. The extra keyboard layout allows testing without a controller.
 
 arena.gd gathers inputs and draws the training arena. fighter.gd advances each fighter at 120 Hz and draws the pose. The tests drive the same step function directly.
 

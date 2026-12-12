@@ -26,7 +26,7 @@ func _draw():
 		label(str(count) if count>0 else "FIGHT!",292,100+int(16*pulse),GOLD)
 		if game.number==1:
 			var hint := "    •    2–4   PLAYERS" if Input.get_connected_joypads().size()>=2 else ""
-			var mode := "LAN" if game.lan.online else "L   LAN    •    P   PRACTICE"+hint
+			var mode := "LAN   •   ESC / START   MENU" if game.lan.online else "L   LAN    •    P   PRACTICE    •    ESC / START   MENU"+hint
 			label("%d PLAYERS    •    FIRST TO %d    •    %s" % [game.seats,game.target,mode],685,18,WHITE)
 		return
 	var final: bool = game.phase==game.Phase.FINISHED

@@ -8,7 +8,14 @@ run_peer() {
 }
 run_peer host &
 server=$!
-sleep 1
+for attempt in {1..100}; do
+  if grep -q 'HOST LISTENING' "$tmp/host.out" 2>/dev/null; then break; fi
+  sleep 0.1
+done
+if ! grep -q 'HOST LISTENING' "$tmp/host.out"; then
+  cat "$tmp/host.out"
+  exit 1
+fi
 run_peer guest &
 guest=$!
 pids=($server $guest)

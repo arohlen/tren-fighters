@@ -132,14 +132,8 @@ func results():
 	overlay.show()
 	overlay.queue_redraw()
 
-func _unhandled_input(event):
-	if lan.opened:
-		return
-	if phase==Phase.FINISHED and event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START:
-		start_match()
-
 func _unhandled_key_input(event):
-	if not event.pressed or event.echo:
+	if not event.pressed or event.echo or get_node("/root/Settings").visible:
 		return
 	if lan.handle_key(event.keycode):
 		return

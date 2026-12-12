@@ -4,6 +4,15 @@ func _initialize():
 	capture.call_deferred()
 
 func capture():
+	if "--controls" in OS.get_cmdline_user_args():
+		change_scene_to_file("res://match.tscn")
+		await scene_changed
+		var menu := root.get_node("Settings")
+		menu.open_menu()
+		await save_frame("menu")
+		menu.controls_page()
+		await save_frame()
+		return
 	if "--lan" in OS.get_cmdline_user_args() or "--lobby" in OS.get_cmdline_user_args():
 		var game = load("res://match.tscn").instantiate()
 		root.add_child(game)

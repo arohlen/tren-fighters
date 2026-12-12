@@ -14,6 +14,10 @@ config/name="TREN FIGHTERS"
 run/main_scene="res://match.tscn"
 config/features=PackedStringArray("4.8")
 
+[autoload]
+
+Settings="*res://settings.gd"
+
 [display]
 
 window/size/viewport_width=1280
