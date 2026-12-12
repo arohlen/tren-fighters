@@ -24,6 +24,11 @@ var menu_audio := preload("res://weapon_audio.gd").new()
 var next_tick := 0
 
 func _ready():
+	var confirm := InputEventJoypadButton.new()
+	confirm.device = -1
+	confirm.button_index = JOY_BUTTON_A
+	if not InputMap.action_has_event("ui_accept",confirm):
+		InputMap.action_add_event("ui_accept",confirm)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu_audio)
 	layer = 50
@@ -312,7 +317,16 @@ func listen(event):
 func _input(event):
 	var escape: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE
 	var start: bool = event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START
-	if escape or start:
+	var east: bool = event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B
+	if east and not visible:
+		var scene = get_tree().current_scene
+		var browser = scene.get("lan") if scene else null
+		if browser and browser.opened and browser.page!="title" and not browser.online and not browser.connecting:
+			get_viewport().set_input_as_handled()
+			menu_cue(&"menu_back")
+			browser.cancel_setup()
+		return
+	if escape or start or (east and listening.x<0):
 		get_viewport().set_input_as_handled()
 		if visible:
 			menu_cue(&"menu_back")
