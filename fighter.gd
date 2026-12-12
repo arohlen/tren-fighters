@@ -24,6 +24,7 @@ var low := false
 var dropped: PhysicsBody2D
 var collider := CollisionShape2D.new()
 var ink: Color
+var emote := preload("res://emotes/emote.gd").new()
 var look := 0
 var phase := 0.0
 var age := 0.0
@@ -83,6 +84,7 @@ func _init():
 	collider.shape.size = Vector2(26,64)
 	collider.position.y = -32
 	add_child(collider)
+	add_child(emote)
 	floor_snap_length = 3
 	platform_floor_layers = 1
 
@@ -237,6 +239,11 @@ func _draw():
 	draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
 	var hip := hip_position()
 	var neck := neck_position()
+	var dancing: bool = emote.action == emote.DANCE and is_on_floor() and absf(velocity.x)<15 and stun<=0 and anim==Strike.NONE and not low
+	if dancing:
+		var beat := emote.remaining*TAU*3
+		hip += Vector2(-facing*(8+4*cos(beat)),7+5*sin(beat))
+		neck += Vector2(facing*10,8+sin(beat))
 	var reach := extension()
 	var ground := (1-air)*(1-squat/21.0)*(1-reach)
 	if burst>0 or stun>0:
@@ -276,6 +283,8 @@ func _draw():
 		hand = neck+hand.lerp(relaxed.lerp(running,stride),ground)+Vector2.DOWN*air*(rise*12-8)
 		hand = hand.lerp(neck+Vector2(-slide*13,side*10),absf(slide))
 		var punch := reach if side == 1 and anim == Strike.PUNCH else 0.0
+		if dancing:
+			hand = hip+Vector2(facing*12+side*7,4)
 		hand = hand.lerp(neck+Vector2(facing*32,3),punch)
 		if side == -1 and item:
 			hand = grip_position().rotated(-tumble)

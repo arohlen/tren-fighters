@@ -116,6 +116,7 @@ signal effect(point: Vector2, radius: float, color: Color)
 
 func read_input(index: int, i: int, local_count: int) -> Array:
 	if settings.visible:
+		players[index].emote.cancel()
 		return NEUTRAL
 	var pads := Input.get_connected_joypads()
 	var slot := local_count-1 if i==0 else i-1
@@ -123,12 +124,15 @@ func read_input(index: int, i: int, local_count: int) -> Array:
 	var p = players[index]
 	var brace: bool = p.item!=null and p.item.kind==K.ROCKET
 	var mouse: Vector2 = get_global_mouse_position()-p.position+Vector2(0,32)
-	return settings.bindings.sample(i,pad,mouse,brace)
+	var frame: Array = settings.bindings.sample(i,pad,mouse,brace)
+	return p.emote.input_frame(frame,1.0/Engine.physics_ticks_per_second)
 
-func move_player(i: int, dt: float, frame: Array) -> int:
+func move_player(i: int, dt: float, frame: Array, predict := false) -> int:
 	var buttons: int = frame[1]
 	var pressed := buttons & ~int(previous[i])
 	previous[i] = buttons
+	if not predict and pressed >> 8:
+		players[i].emote.request(buttons >> 8)
 	players[i].step(dt,frame[0],bool(buttons&128),bool(pressed&1),bool(pressed&2))
 	return pressed
 
@@ -185,6 +189,23 @@ func advance_weapons(dt):
 
 func pickup_nearest(p):
 	var center: Vector2 = p.position-Vector2(0,24)
+	var closest = null
+	var distance := 60.0
+	for shot in shots:
+		if not is_instance_valid(shot) or shot.is_queued_for_deletion() or shot.kind != K.GRENADE:
+			continue
+		var d := center.distance_to(shot.position)
+		if d <= distance:
+			closest = shot
+			distance = d
+	if closest and not p.dead and p.stun <= 0:
+		var caught = spawn_weapon(K.GRENADE, closest.position)
+		caught.fuse = closest.lifetime
+		if caught.take(p):
+			closest.hide()
+			closest.queue_free()
+			return
+		caught.queue_free()
 	weapons.sort_custom(func(a,b): return center.distance_squared_to(a.position)<center.distance_squared_to(b.position))
 	for w in weapons:
 		if w.take(p):

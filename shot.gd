@@ -12,6 +12,7 @@ var arena
 var tint: Color
 var trail_length := 0.0
 var range_left := INF
+var clear_of_thrower := false
 
 func launch(weapon,direction: Vector2):
 	arena = get_parent()
@@ -26,7 +27,7 @@ func launch(weapon,direction: Vector2):
 		K.MACHINE: range_left = 420.0
 		K.SHOTGUN: lifetime = 0.26
 		K.GRENADE:
-			lifetime = 1.45
+			lifetime = weapon.fuse if weapon.fuse > 0 else 1.45
 			velocity.y -= 200
 	if kind!=K.GRENADE:
 		# Don't skip a fighter or wall overlapping the sprite.
@@ -63,6 +64,31 @@ func advance(dt: float):
 		queue_redraw()
 	else:
 		contact(hit)
+	if kind == K.GRENADE:
+		bounce_off_players()
+
+func bounce_off_players():
+	# At 120 Hz a grenade moves less than its radius per tick.
+	for p in arena.players:
+		if p.dead:
+			continue
+		var size: Vector2 = p.collider.shape.size
+		var bounds := Rect2(p.position + p.collider.position - size/2, size).grow(10)
+		if not bounds.has_point(position):
+			if p == source:
+				clear_of_thrower = true
+			continue
+		if p == source and not clear_of_thrower and not rebounds:
+			continue
+		var offset := position - bounds.get_center()
+		var depth := bounds.size/2 - offset.abs()
+		var normal := Vector2.RIGHT if offset.x >= 0 else Vector2.LEFT
+		if depth.y < depth.x:
+			normal = Vector2.DOWN if offset.y >= 0 else Vector2.UP
+		position += normal * minf(depth.x, depth.y)
+		if velocity.dot(normal) < 0:
+			contact({"position":position, "normal":normal})
+		return
 
 func trace(start: Vector2,end: Vector2) -> Dictionary:
 	var query := PhysicsRayQueryParameters2D.create(start,end,1 if kind==K.GRENADE else 3)

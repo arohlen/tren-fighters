@@ -1,6 +1,6 @@
 extends RefCounted
 
-const ACTIONS := ["Move left","Move right","Crouch","Jump","Dash","Punch","Kick","Pick up","Fire / use","Throw","Aim left","Aim right","Aim up","Aim down"]
+const ACTIONS := ["Move left","Move right","Crouch","Jump","Dash","Punch","Kick","Pick up","Fire / use","Throw","Aim left","Aim right","Aim up","Aim down","Emote"]
 const TITLES := ["Keyboard 1","Keyboard 2","Mouse · P1","Controller"]
 const MOUSE := 2
 const PAD := 3
@@ -9,10 +9,10 @@ const BUTTONS := ["A / South","B / East","X / West","Y / North","Back","Guide","
 const AXES := ["Left stick ←","Left stick →","Left stick ↑","Left stick ↓","Right stick ←","Right stick →","Right stick ↑","Right stick ↓","LT −","LT","RT −","RT"]
 # Zero clears a binding. Pad buttons use index + 1 and signed axes use 100 + axis*2 + sign.
 const DEFAULTS := [
-	[KEY_A,KEY_D,KEY_S,KEY_SPACE,KEY_SHIFT,KEY_F,KEY_G,KEY_E,KEY_Q,KEY_T,0,0,0,0],
-	[KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP,KEY_ENTER,KEY_J,KEY_K,KEY_U,KEY_I,KEY_O,0,0,0,0],
-	[0,0,0,0,0,0,0,0,MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,0,0,0,0],
-	[100,101,103,JOY_BUTTON_A+1,JOY_BUTTON_X+1,JOY_BUTTON_RIGHT_SHOULDER+1,JOY_BUTTON_B+1,JOY_BUTTON_Y+1,111,JOY_BUTTON_LEFT_SHOULDER+1,104,105,106,107]
+	[KEY_A,KEY_D,KEY_S,KEY_SPACE,KEY_SHIFT,KEY_F,KEY_G,KEY_E,KEY_Q,KEY_T,0,0,0,0,KEY_V],
+	[KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP,KEY_ENTER,KEY_J,KEY_K,KEY_U,KEY_I,KEY_O,0,0,0,0,KEY_H],
+	[0,0,0,0,0,0,0,0,MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,0,0,0,0,0],
+	[100,101,103,JOY_BUTTON_A+1,JOY_BUTTON_X+1,JOY_BUTTON_RIGHT_SHOULDER+1,JOY_BUTTON_B+1,JOY_BUTTON_Y+1,111,JOY_BUTTON_LEFT_SHOULDER+1,104,105,106,107,JOY_BUTTON_DPAD_UP+1]
 ]
 var slots := DEFAULTS.duplicate(true)
 var path := "user://controls.cfg"
@@ -44,6 +44,12 @@ func restore():
 	var candidate = file.get_value("controls","v1")
 	if not candidate is Array or candidate.size()!=4:
 		return
+	# Upgrade older profiles without stealing custom bindings.
+	if candidate.all(func(c): return c is Array and c.size()==ACTIONS.size()-1):
+		for col in 4:
+			var code: int = DEFAULTS[col].back()
+			var used_codes: Array = candidate[0]+candidate[1] if col<2 else candidate[col]
+			candidate[col].append(0 if code in used_codes else code)
 	var seen := [{},{},{}]
 	for col in 4:
 		if not candidate[col] is Array or candidate[col].size()!=ACTIONS.size():
@@ -100,8 +106,8 @@ func sample(seat:int,pad:int,mouse:Vector2,brace:bool) -> Array:
 		aim = mouse
 	elif aim.length()<0.3:
 		aim = Vector2.ZERO
-		if seat==1 and not slots[1].slice(10).any(func(k): return k!=0):
+		if seat==1 and not slots[1].slice(10,14).any(func(k): return k!=0):
 			var keys: Array = slots[1]
 			var x := float(Input.is_key_pressed(keys[1]))-float(Input.is_key_pressed(keys[0]))
 			aim = Vector2(x,float(not brace and Input.is_key_pressed(keys[2]))-float(Input.is_key_pressed(keys[3])))
-	return [move,buttons,aim.normalized()]
+	return [move,buttons,aim.normalized(),v[14]>0.4,Vector2(move,v[2])]

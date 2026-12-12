@@ -45,6 +45,34 @@ func _initialize():
 
 func run():
 	await reset()
+	equip(K.GRENADE).toss()
+	var live = arena.shots[0]
+	await tick(34)
+	check(live.velocity.x < 0 and not b.dead, "grenade rebounds off opponent")
+	arena.pickup_nearest(b)
+	check(b.item != null and live.is_queued_for_deletion(), "opponent catches live grenade")
+	var caught_time: float = b.item.fuse
+	await tick(5)
+	b.item.aim = Vector2.LEFT
+	b.item.sync_grip()
+	b.item.fire()
+	live = arena.shots.back()
+	check(is_equal_approx(live.lifetime,caught_time-5*DT), "rethrow preserves countdown")
+	await tick(30)
+	arena.pickup_nearest(a)
+	check(a.item != null and a.item.fuse < caught_time, "original thrower catches return")
+	await tick(120)
+	check(a.dead and not a.item and cues.count(&"blast")==1, "held grenade expires once")
+	await reset()
+	equip(K.GRENADE).fire()
+	await tick(3)
+	arena.pickup_nearest(a)
+	check(a.item != null and a.item.fuse > 0, "thrower can recover own grenade")
+	var dropped = a.item
+	dropped.release(1)
+	await tick(5)
+	check(is_equal_approx(dropped.fuse,1.45-8*DT), "dropped grenade stays live")
+	await reset()
 	var hashes := {}
 	for clip in arena.sfx.clips.values():
 		var data: PackedByteArray = clip.data

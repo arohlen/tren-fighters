@@ -17,10 +17,13 @@ func capture(game) -> Array:
 	var fighters := []
 	var objects := []
 	for p in arena.players:
-		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,p.burst,p.recoil_x,p.extra,p.cooldown,p.stride,p.air,p.squat,p.lean,p.phase,p.slide])
+		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,p.burst,p.recoil_x,p.extra,p.cooldown,p.stride,p.air,p.squat,p.lean,p.phase,p.slide,p.emote.action,p.emote.serial])
 	for w in arena.weapons:
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
-			objects.append([w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.ammo,w.timer,not w.blink_off])
+			var row := [w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.ammo,w.timer,not w.blink_off]
+			if w.fuse > 0:
+				row.append(w.fuse)
+			objects.append(row)
 	for s in arena.shots:
 		if is_instance_valid(s) and not s.is_queued_for_deletion():
 			objects.append([s.get_instance_id(),s.kind,s.position,s.rotation,s.trail_length])
@@ -61,6 +64,8 @@ func apply(game,state,active,id):
 			arena.eliminate(p)
 			continue
 		p.facing = f[2]
+		if f.size() >= 22 and f[20] != 0:
+			p.emote.perform(f[20],f[21])
 		p.low = f[4]
 		p.anim = f[5]
 		p.wind = f[6]
@@ -110,6 +115,7 @@ func apply(game,state,active,id):
 			obj.aim = row[5]
 			obj.ammo = row[6]
 			obj.timer = row[7]
+			obj.fuse = row[9] if row.size() > 9 else -1.0
 			obj.show_expiry(not row[8])
 			if obj.holder:
 				obj.holder.item = obj
@@ -133,7 +139,7 @@ func animate(game,frames,id,active,dt):
 			var correction: Vector2 = corrections[i]*0.25
 			p.position += correction
 			corrections[i] -= correction
-			arena.move_player(i,dt,frames[i])
+			arena.move_player(i,dt,frames[i],true)
 		else:
 			p.position = p.position.lerp(targets[i][0],0.44)
 			if p.item:

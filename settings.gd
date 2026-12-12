@@ -233,16 +233,16 @@ func controls_page():
 	draft.slots = bindings.slots.duplicate(true)
 	page(85,22,1110,676)
 	label("Controls",32,18,32)
-	label("Select a binding, then press the new input. Duplicates swap places.",225,34,17,SOFT)
+	label("Select a binding to change it. Tap Emote for a voice line or hold for the wheel.",225,34,17,SOFT)
 	cells.clear()
 	for i in Layout.ACTIONS.size():
-		label(Layout.ACTIONS[i],35,106+33*i,17)
+		label(Layout.ACTIONS[i],35,106+31*i,17)
 	for col in 4:
 		var x := 204+col*220
 		label(Layout.TITLES[col],x+5,73,17,GREEN if col!=1 else Color("ff8594"))
 		var column := []
 		for row in Layout.ACTIONS.size():
-			column.append(button("",x,103+33*row,209,29,capture.bind(col,row)))
+			column.append(button("",x,103+31*row,209,29,capture.bind(col,row)))
 		cells.append(column)
 	note = label("",35,572,16,SOFT)
 	button("Restore defaults",34,610,204,44,reset_defaults)

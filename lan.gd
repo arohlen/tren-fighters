@@ -402,7 +402,7 @@ func control(stage: int,seat: int,axis: float,buttons: int,aim: Vector2):
 			if not pending.has(i):
 				pending[i] = []
 			if pending[i].size()<12:
-				pending[i].append([clampf(axis,-1,1),buttons&255,aim.limit_length()])
+				pending[i].append([clampf(axis,-1,1),buttons&2047,aim.limit_length()])
 			return
 
 func publish():

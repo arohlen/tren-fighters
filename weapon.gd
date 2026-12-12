@@ -13,6 +13,7 @@ const TIPS = [
 var kind: Kind
 var ammo: int
 var timer := 0.0
+var fuse := -1.0
 var blink_off := false
 
 func show_expiry(off: bool):
@@ -106,6 +107,15 @@ func fire():
 		queue_free()
 
 func advance(dt: float):
+	if fuse > 0:
+		fuse -= dt
+		if fuse <= 0:
+			if holder:
+				holder.item = null
+				holder = null
+			queue_free()
+			get_parent().explode(position)
+			return
 	lock -= dt
 	timer -= dt
 	if holder:
@@ -233,6 +243,8 @@ func _draw():
 			draw_line(Vector2(-8,1),Vector2(8,1),INK,2)
 			draw_line(Vector2(1,-8),Vector2(1,8),INK,2)
 			draw_circle(Vector2(-3,-4),2,Color.WHITE)
+			if fuse > 0:
+				draw_circle(Vector2(0,-10),4,Color.ORANGE_RED)
 		Kind.SWORD:
 			var blade := PackedVector2Array([Vector2(4,-5),Vector2(34,-5),Vector2(46,0),Vector2(34,5),Vector2(4,5)])
 			draw_colored_polygon(blade,Color("72caff"))
