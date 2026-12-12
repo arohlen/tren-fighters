@@ -187,15 +187,18 @@ func pose(dt: float):
 		item.sync_grip()
 	queue_redraw()
 
-func stroke(a: Vector2,b: Vector2,w: float,c: Color):
-	draw_line(a,b,c,w,true)
-	draw_circle(b,w/2,c,true,-1,true)
+func stroke(a: Vector2,joint: Vector2,b: Vector2,w: float,c: Color,tip_radius: float):
+	# Cover both square ends and the outside of the bend with the same fill.
+	var s := scale.x
+	draw_line(a*s,joint*s,c,w*s,true)
+	draw_line(joint*s,b*s,c,w*s,true)
+	draw_circle(a*s,w*s/2,c,true,-1,true)
+	draw_circle(joint*s,w*s/2,c,true,-1,true)
+	draw_circle(b*s,tip_radius*s,c,true,-1,true)
 
-func limb(a: Vector2,b: Vector2,bend: float,c: Color):
-	var joint := (a+b)/2 + Vector2(bend, -absf(bend)*0.32)
-	stroke(a,joint,7,c)
-	stroke(joint,b,7,c)
-	draw_circle(b,4.6,c,true,-1,true)
+func limb(a: Vector2,b: Vector2,bend: float,c: Color,offset := Vector2.ZERO):
+	var joint := (a+b)/2 + Vector2(bend, -absf(bend)*0.32) + offset
+	stroke(a,joint,b,7,c,4.6)
 
 func hip_position() -> Vector2:
 	var bob := sin(age*3)*1.3 + absf(cos(phase))*stride*3
@@ -230,10 +233,24 @@ func _draw():
 		draw_set_transform(Vector2.ZERO,0,Vector2(1,0.18))
 		draw_circle(Vector2.ZERO,23,Color(0,0,0,0.32))
 		draw_set_transform(Vector2.ZERO)
-	draw_set_transform(Vector2.ZERO,tumble)
+	# Keep antialiasing at display resolution on enlarged menu fighters.
+	draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
 	var hip := hip_position()
 	var neck := neck_position()
 	var reach := extension()
+	var ground := (1-air)*(1-squat/21.0)*(1-reach)
+	if burst>0 or stun>0:
+		ground = 0.0
+	var idle := ground*(1-stride)
+	var run := ground*stride
+	# Keep the visual weight shift independent of grip and collision positions.
+	var breath := sin(age*2.15)
+	var shift := sin(age*1.35)
+	var settle := idle*Vector2(shift*1.6,0.6+breath*0.55-sin(age*3)*1.3)
+	var compression := cos(phase)*cos(phase)
+	settle.y += run*(3.2*compression-absf(cos(phase))*3-sin(age*3)*1.3-0.8)
+	hip += settle
+	neck += settle + idle*Vector2(-shift*0.6,breath*0.65)
 	var head := neck + Vector2(lean*0.3,-7)
 	if shouldering():
 		head += Vector2(-facing*4,-5)
@@ -242,12 +259,21 @@ func _draw():
 		var color := ink.darkened(0.28) if side < 0 else ink
 		var swing: float = sin(phase)*side*stride
 		var foot := Vector2(side*10*(1-stride)+swing*19,-4-maxf(0,side*cos(phase))*15*stride)
+		# Lift the heel first, then drive the knee through before touchdown.
+		var lift := maxf(0,side*cos(phase))
+		var forward: float = facing*side*sin(phase)
+		foot.x -= facing*run*lift*lift*5
+		foot.y -= run*lift*(2-6*forward)
 		foot = foot.lerp(Vector2(side*13-lean,-11-side*rise*7),air)
 		var kick := reach if side == 1 and anim == Strike.KICK else 0.0
 		foot = foot.lerp(hip+Vector2(facing*45,-6),kick)
-		limb(hip,foot,facing*(4+squat*0.46+air*5)*(1-kick),color)
-		var hand := neck+Vector2(side*14*(1-stride)-swing*21,17-absf(swing)*9+air*(rise*12-8))
-		hand.x += facing*8*stride
+		var knee := Vector2(facing*(6*lift*run-1.6*idle),-run*lift*(3+4*forward))
+		limb(hip,foot,facing*(4+squat*0.46+air*5)*(1-kick),color,knee)
+		var relaxed := Vector2(side*10.5+sin(age*1.35-0.6)*1.2,21-breath*0.6)
+		var pump: float = -side*sin(phase-0.18*facing)*facing
+		var running := Vector2(facing*(21*pump),17-11*pump*pump-4*pump)
+		var hand := Vector2(side*14*(1-stride)-swing*21+facing*8*stride,17-absf(swing)*9)
+		hand = neck+hand.lerp(relaxed.lerp(running,stride),ground)+Vector2.DOWN*air*(rise*12-8)
 		hand = hand.lerp(neck+Vector2(-slide*13,side*10),absf(slide))
 		var punch := reach if side == 1 and anim == Strike.PUNCH else 0.0
 		hand = hand.lerp(neck+Vector2(facing*32,3),punch)
@@ -255,12 +281,15 @@ func _draw():
 			hand = grip_position().rotated(-tumble)
 		if shouldering() and punch==0:
 			hand = grip_position().rotated(-tumble)+item.aim*float(12 if side==1 else 0)+Vector2(0,7)
-		limb(neck,hand,-facing*6*(1-punch),color)
-	stroke(hip,(hip+neck)/2-Vector2(2*facing,0),9,ink)
-	stroke((hip+neck)/2-Vector2(2*facing,0),neck,9,ink)
-	draw_circle(head,11,ink,true,-1,true)
+		var elbow := idle*Vector2(facing*4,2)+run*Vector2(-facing*(3-4*pump),5+5*pump)
+		if side == -1 and item:
+			elbow = Vector2.ZERO
+		limb(neck,hand,-facing*6*(1-punch),color,elbow)
+	stroke(hip,(hip+neck)/2-Vector2(2*facing,0),neck,9,ink,4.5)
+	draw_circle(head*scale.x,11*scale.x,ink,true,-1,true)
 	for x in [2,7]:
-		draw_circle(head+Vector2(x*facing,-1),1.85,Color.WHITE,true,-1,true)
+		draw_circle((head+Vector2(x*facing,-1))*scale.x,1.85*scale.x,Color.WHITE,true,-1,true)
+	draw_set_transform(Vector2.ZERO,tumble)
 	if look:
 		draw_set_transform(head.rotated(tumble),tumble,Vector2(facing,1))
 		preload("res://accessory.gd").paint(self,look)
