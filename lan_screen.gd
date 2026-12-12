@@ -212,7 +212,7 @@ func rules_form(y):
 	seconds = option([30,45,60,90,120],671,y+60,101)
 	seconds.select(2)
 	maps = choices("All maps",lan.Stage.MAPS,786,y+60,266)
-	pool = choices("All weapons",["Pistol","Shotgun","Machine gun","Sniper","Rocket","Grenade","Sword","Laser"],575,y+114,477)
+	pool = choices("All weapons",["Pistol","Shotgun","Machine gun","Sniper","Rocket","Grenade","Sword","Laser","Chicken Nugget"],575,y+114,477)
 
 func choices(title,values,x,y,width):
 	var menu := MenuButton.new()

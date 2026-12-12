@@ -38,6 +38,9 @@ Fire and throw horizontally in the direction the fighter faces.
 | Grenade | Single use | Use or throw consumes the item immediately. It bounces before exploding. |
 | Sword | Unlimited | Close-range sweep or lethal throw |
 | Laser gun | 3 | Shots bounce off walls |
+| Chicken Nugget | Unlimited | Press use three times near grounded rivals to convert them. Practice shortcut 9. |
+
+Both fighters must be grounded and within 108 pixels. Each pulse briefly stuns opponents. Progress expires after 1.35 seconds without a hit. Converted fighters wear a red, gold and green tam and show their captain's player number. Converting a captain brings their followers along. Each living opponent converted earns the converting player one point immediately. If all survivors belong to one team with a living convert, the captain earns the round point immediately, even if the captain is out. Teams and accessories reset next round.
 
 ## Maps and movement
 

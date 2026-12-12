@@ -64,7 +64,7 @@ Update the status and evidence after each playable build. See [DESIGN.md](DESIGN
 
 - Godot 4.8 content tests covered all four spawns on every map, local setup, accessory separation, crusher timing, machinery movement, both bridge types, replicated collision and lava cycling. Round tests covered four complete map cycles.
 - Movement, combat, weapons, controls, audio mix, mode switching, idle timeout and both LAN loopback suites passed. Inspected a rendered contact sheet of all five maps and match setup.
-- Playtest map balance, moving platform prediction and hazard readability on separate Mac and Windows machines. All peers need protocol TREN/2.
+- Playtest map balance, moving platform prediction and hazard readability on separate Mac and Windows machines. All peers need protocol TREN/3.
 
 ## Milestone 7 evidence
 

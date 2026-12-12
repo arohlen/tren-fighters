@@ -150,6 +150,11 @@ func run():
 	check(a.position.is_equal_approx(resting),"no recoil on empty click")
 	for k in K.values():
 		await reset()
+		if k==K.NUGGET:
+			var snack = equip(k)
+			snack.fire()
+			check(arena.conversion.sequence==1 and not arena.conversion.marks[1],"nugget pulse respects range")
+			continue
 		if k==K.SWORD:
 			b.position.x = 550
 		var w = equip(k)

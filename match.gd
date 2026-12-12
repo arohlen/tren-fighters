@@ -67,6 +67,7 @@ func replace_stage(practice: bool, selected := -1):
 		phase = Phase.PRACTICE
 		overlay.hide()
 		return
+	arena.conversion.recruited.connect(award_conversions)
 	# Establish floor contacts before accepting the first jump.
 	for p in arena.players:
 		p.step(1.0/rate,0,false,false)
@@ -114,13 +115,30 @@ func _physics_process(dt):
 	if lan.online:
 		lan.publish()
 
+func award_conversions(player: int, count: int):
+	if phase == Phase.PLAY:
+		scores[player] += count
+		if scores[player] >= target and winner < 0:
+			winner = player
+
 func finish_tick():
 	remaining -= 1
 	var alive := []
+	var living_convert := false
 	for i in seats:
-		if not arena.players[i].dead:
-			alive.append(i)
-	if alive.is_empty():
+		var team: int = arena.conversion.teams[i]
+		if arena.players[i].dead:
+			continue
+		if team != i:
+			living_convert = true
+		if team not in alive:
+			alive.append(team)
+	if alive.size()==1 and living_convert:
+		scores[alive[0]] += 1
+		if winner < 0:
+			winner = alive[0]
+		results()
+	elif winner >= 0 or alive.is_empty():
 		results()
 	elif phase==Phase.SURVIVAL:
 		if remaining<=0:

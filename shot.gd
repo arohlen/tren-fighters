@@ -128,6 +128,13 @@ func _draw():
 		draw_rect(Rect2(-12,-5,13,10),Color("4a3552"))
 		draw_rect(Rect2(-10,-4,8,3),Color.WHITE)
 		draw_circle(Vector2.ZERO,5,tint)
+	elif kind==K.LASER:
+		var tail := Vector2(-trail_length,0)
+		draw_line(tail,Vector2.ZERO,Color(tint,0.22),15,true)
+		draw_line(tail,Vector2.ZERO,tint,7,true)
+		draw_line(tail,Vector2.ZERO,Color.WHITE,2.5,true)
+		draw_circle(Vector2.ZERO,5,Color("69faff"),true,-1,true)
+		draw_circle(Vector2.ZERO,3,Color.WHITE,true,-1,true)
 	elif kind==K.GRENADE:
 		draw_circle(Vector2.ZERO,10,Color("100f26"),true,-1,true)
 		draw_circle(Vector2.ZERO,8,tint,true,-1,true)

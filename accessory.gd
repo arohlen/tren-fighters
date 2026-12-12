@@ -1,6 +1,7 @@
 extends RigidBody2D
 
 var style := 0
+const RASTA_TAM := 9
 
 func _init():
 	collision_layer = 0
@@ -18,6 +19,18 @@ static func paint(c,id):
 	var dark := Color("191529")
 	var red := Color("ff345e")
 	match id:
+		RASTA_TAM:
+			# Slouch the crown toward the back, leaving both eyes clear.
+			var crown := Vector2(-4,-15)
+			c.draw_circle(crown,13,dark,true,-1,true)
+			c.draw_circle(crown,11,Color("eb3843"),true,-1,true)
+			for i in 2:
+				var y := -16+i*4
+				var band := PackedVector2Array([Vector2(-15,y+2),Vector2(-9,y),Vector2(-1,y-1),Vector2(7+i,y+2)])
+				c.draw_polyline(band,Color("ffd74b") if i==0 else Color("19ba61"),5,true)
+			c.draw_line(Vector2(-13,-6),Vector2(11,-7),dark,5,true)
+			for x in range(-11,11,4):
+				c.draw_line(Vector2(x,-8),Vector2(x-1,-5),Color("454055"),1,true)
 		1:
 			c.draw_line(Vector2(-11,-5),Vector2(11,-5),Color.WHITE,4)
 			c.draw_line(Vector2(-8,-5),Vector2(-19,-10),Color.WHITE,3)

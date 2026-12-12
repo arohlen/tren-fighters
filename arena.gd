@@ -5,6 +5,7 @@ const LEDGES = [Rect2(150,630,980,90),Rect2(0,0,24,630),Rect2(1256,0,24,630),
 	Rect2(190,490,240,16),Rect2(850,490,240,16),Rect2(470,350,340,16),
 	Rect2(40,215,230,16),Rect2(1010,215,230,16)]
 var players := []
+var conversion := preload("res://nugget/conversion.gd").new()
 var previous := [0,0,0,0]
 const COLORS = [Color("35f5cf"),Color("ff596f"),Color("ffd358"),Color("9fb5ff")]
 const NAMES = ["MINT","CORAL","GOLD","IRIS"]
@@ -107,6 +108,7 @@ func _ready():
 		fighter.collision_mask = 3
 		players.append(fighter)
 		add_child(fighter)
+	add_child(conversion)
 
 const NEUTRAL = [0.0,0,Vector2.ZERO]
 var network_inputs := []
@@ -132,6 +134,7 @@ func move_player(i: int, dt: float, frame: Array, predict := false) -> int:
 	return pressed
 
 func _physics_process(dt):
+	conversion.advance(dt)
 	terrain.advance(dt)
 	advance_weapons(dt)
 	for i in seats:
@@ -205,6 +208,9 @@ func pickup_nearest(p):
 			return
 
 func attack_with(w):
+	if w.kind == K.NUGGET:
+		conversion.pulse(w.holder)
+		return
 	sfx.play(sfx.FIRE[w.kind])
 	if w.kind==K.SWORD:
 		for p in players:
@@ -332,7 +338,7 @@ func _unhandled_key_input(event):
 	if not practice:
 		return
 	if event.pressed and not event.echo:
-		if event.keycode>=KEY_1 and event.keycode<=KEY_8:
+		if event.keycode>=KEY_1 and event.keycode<=KEY_9:
 			summon(players[1 if Input.is_key_pressed(KEY_Y) else 0],event.keycode-KEY_1)
 		match event.keycode:
 			KEY_P,KEY_M:
@@ -342,5 +348,3 @@ func _unhandled_key_input(event):
 			KEY_R:
 				if self==get_tree().current_scene:
 					get_tree().reload_current_scene()
-			KEY_9: eliminate(players[0])
-			KEY_0: eliminate(players[1])

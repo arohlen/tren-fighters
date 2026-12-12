@@ -86,7 +86,7 @@ weapon_audio.gd caches synthesized weapon, round, melee and elimination cues and
 
 Hit the underside of a solid gold diamond block, then jump around it to reach the pickup. Press pickup again to throw the held item. Both use and throw consume a grenade immediately. Hold fire for the machine gun. Fire and throw straight ahead. Crouch on the ground to shoulder and fire the launcher.
 
-Playground shortcuts equip a fresh weapon directly. Use 1 pistol, 2 shotgun, 3 machine gun, 4 sniper, 5 launcher, 6 grenade, 7 sword or 8 laser. Hold Y with the number for Coral. Keys 9 and 0 eliminate Mint and Coral respectively. R resets the scene. Keep these testing shortcuts out of competitive matches.
+Playground shortcuts equip a fresh weapon directly. Use 1 pistol, 2 shotgun, 3 machine gun, 4 sniper, 5 launcher, 6 grenade, 7 sword, 8 laser or 9 chicken nugget. Hold Y with the number for Coral. R resets the scene. Keep these testing shortcuts out of competitive matches.
 
 Hold crouch and press jump to drop through a ledge. Jump again in the air or against a wall. The first pad controls Coral and the second controls Mint. The extra keyboard layout allows testing without a controller.
 
