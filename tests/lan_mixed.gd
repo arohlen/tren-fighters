@@ -1,0 +1,69 @@
+extends SceneTree
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var game = load("res://match.tscn").instantiate()
+	root.add_child(game)
+	var lan = game.lan
+	lan.loopback_only = true
+	lan.handle_key(KEY_L)
+	var server := OS.get_cmdline_user_args()[0]=="host"
+	if server:
+		lan.host_game([["Alpha",0,false],["Beta",1,true]])
+		lan.toggle_ready()
+		print("HOST LISTENING")
+	else:
+		lan.join_game("127.0.0.1",[["Gamma",0,true],["Delta",1,false]])
+	var start := Time.get_ticks_msec()
+	var joined := false
+	var jumped := false
+	var volley := false
+	var ticks := 0
+	while Time.get_ticks_msec()-start<18000:
+		await physics_frame
+		if not lan.online:
+			if joined:
+				print("PASS host disconnect ",lan.screen.status.text)
+				print("Received volley ",volley)
+				quit(0 if jumped and volley and lan.screen.visible else 1)
+				return
+			continue
+		if not joined and not server:
+			joined = true
+			lan.toggle_ready()
+		if server and lan.lobby and lan.roster.size()==4 and lan.can_start():
+			lan.begin()
+		if lan.lobby or lan.active.size()!=4 or game.phase!=game.Phase.PLAY:
+			continue
+		ticks += 1
+		if ticks==1:
+			print("PASS four seats ",lan.active)
+			if game.arena.colors[0]==game.arena.colors[2] or not game.arena.players[2].headband:
+				quit(1)
+				return
+		if not server and ticks in [15,25]:
+			var event := InputEventKey.new()
+			event.keycode = KEY_SPACE
+			event.physical_keycode = KEY_SPACE
+			event.pressed = ticks==15
+			Input.parse_input_event(event)
+		if game.arena.players[2].velocity.y < -100:
+			jumped = true
+		if server and ticks==50:
+			for p in game.arena.players:
+				lan.game.arena.summon(p,game.arena.K.SHOTGUN)
+				p.item.aim = Vector2.UP
+				p.item.sync_grip()
+				p.item.fire()
+		if not server and lan.replica.items.size()>=10:
+			volley = true
+		if server and ticks==120:
+			print("Mixed guest jump ",jumped)
+			lan.back()
+			await create_timer(0.35).timeout
+			quit(0 if jumped else 1)
+			return
+	print("FAIL mixed timeout")
+	quit(1)

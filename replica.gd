@@ -1,0 +1,140 @@
+extends RefCounted
+
+# Host snapshots use stable instance IDs for loose items and moving shots.
+var items := {}
+var targets := []
+var corrections := []
+var visuals := {}
+
+func clear():
+	items.clear()
+	targets.clear()
+	corrections.clear()
+	visuals.clear()
+
+func capture(game) -> Array:
+	var arena = game.arena
+	var fighters := []
+	var objects := []
+	for p in arena.players:
+		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,p.burst,p.recoil_x,p.extra,p.cooldown,p.stride,p.air,p.squat,p.lean,p.phase,p.slide])
+	for w in arena.weapons:
+		if is_instance_valid(w) and not w.is_queued_for_deletion():
+			objects.append([w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.ammo,w.timer,w.visible])
+	for s in arena.shots:
+		if is_instance_valid(s) and not s.is_queued_for_deletion():
+			objects.append([s.get_instance_id(),s.kind,s.position,s.rotation,s.trail_length])
+	return [arena.layout,game.phase,game.remaining,game.number,game.scores,game.winner,game.timeout,
+		fighters,objects,arena.blocks.map(func(b): return b.cooldown)]
+
+func apply(game,state,active,id):
+	var arena = game.arena
+	game.phase = state[1]
+	game.remaining = state[2]
+	game.number = state[3]
+	game.scores = state[4]
+	game.winner = state[5]
+	game.timeout = state[6]
+	game.overlay.visible = game.phase in [game.Phase.COUNTDOWN,game.Phase.RESULT,game.Phase.FINISHED]
+	game.overlay.queue_redraw()
+	var initial := targets.is_empty()
+	targets = state[7]
+	corrections.resize(targets.size())
+	for i in targets.size():
+		var p = arena.players[i]
+		var f = targets[i]
+		var local: bool = active[i].peer==id
+		p.item = null
+		p.velocity = f[1]
+		if initial or f[3] or p.position.distance_to(f[0])>80 or game.overlay.visible:
+			p.position = f[0]
+			corrections[i] = Vector2.ZERO
+		elif local:
+			corrections[i] = f[0]-p.position
+		if f[3]:
+			arena.eliminate(p)
+			continue
+		p.facing = f[2]
+		p.low = f[4]
+		p.anim = f[5]
+		p.wind = f[6]
+		p.stun = f[7]
+		p.flash = f[8]
+		p.tumble = f[9]
+		p.burst = f[10]
+		p.recoil_x = f[11]
+		p.extra = f[12]
+		p.cooldown = f[13]
+		if initial or not local:
+			p.stride = f[14]
+			p.air = f[15]
+			p.squat = f[16]
+			p.lean = f[17]
+			p.phase = f[18]
+			p.slide = f[19]
+			p.collider.shape.size.y = 42 if p.low else 64
+			p.collider.position.y = -p.collider.shape.size.y/2
+		p.queue_redraw()
+	for i in arena.blocks.size():
+		arena.blocks[i].cooldown = state[9][i]
+		arena.blocks[i].queue_redraw()
+	var seen := {}
+	for row in state[8]:
+		var key = row[0]
+		seen[key] = true
+		var shot: bool = row.size()==5
+		if not items.has(key):
+			var node
+			if shot:
+				node = preload("res://shot.gd").new()
+				node.kind = row[1]
+				node.tint = Color(arena.Weapon.PALETTE[row[1]])
+			else:
+				node = arena.Weapon.new(row[1])
+			arena.add_child(node)
+			node.position = row[2]
+			items[key] = node
+		var obj = items[key]
+		visuals[key] = row[2]
+		obj.rotation = row[3]
+		if shot:
+			obj.trail_length = row[4]
+		else:
+			obj.holder = null if row[4]<0 else arena.players[row[4]]
+			obj.aim = row[5]
+			obj.ammo = row[6]
+			obj.timer = row[7]
+			obj.visible = row[8]
+			if obj.holder:
+				obj.holder.item = obj
+				obj.sync_grip()
+		obj.queue_redraw()
+	for key in items.keys():
+		if not seen.has(key):
+			items[key].queue_free()
+			items.erase(key)
+			visuals.erase(key)
+
+func animate(game,frames,id,active,dt):
+	if targets.is_empty() or game.overlay.visible:
+		return
+	var arena = game.arena
+	for i in active.size():
+		var p = arena.players[i]
+		if p.dead:
+			continue
+		if active[i].peer==id:
+			var correction: Vector2 = corrections[i]*0.25
+			p.position += correction
+			corrections[i] -= correction
+			arena.move_player(i,dt,frames[i])
+		else:
+			p.position = p.position.lerp(targets[i][0],0.44)
+			if p.item:
+				p.item.sync_grip()
+			p.queue_redraw()
+	for key in items:
+		var obj = items[key]
+		if obj is CharacterBody2D and obj.holder:
+			continue
+		obj.position = obj.position.lerp(visuals[key],0.55)
