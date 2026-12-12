@@ -4,6 +4,36 @@ func _initialize():
 	capture.call_deferred()
 
 func capture():
+	if "--polish" in OS.get_cmdline_user_args():
+		change_scene_to_file("res://main.tscn")
+		await scene_changed
+		await save_frame("title")
+		var menu := root.get_node("Settings")
+		menu.open_menu()
+		await save_frame("settings")
+		menu.close_menu()
+		for page in ["local","host","join","custom"]:
+			current_scene.lan.main_menu()
+			current_scene.lan.setup(page)
+			await save_frame(page)
+		quit()
+		return
+	if "--effects" in OS.get_cmdline_user_args():
+		change_scene_to_file("res://match.tscn")
+		await scene_changed
+		current_scene.set_physics_process(false)
+		current_scene.overlay.hide()
+		current_scene.replace_stage(false,0)
+		var stage = current_scene.arena
+		stage.players[0].position = Vector2(525,430)
+		stage.players[1].position = Vector2(785,430)
+		stage.explode(Vector2(590,397),true)
+		await create_timer(0.085).timeout
+		await save_frame("effects")
+		await create_timer(0.92).timeout
+		await save_frame("stains")
+		quit()
+		return
 	if "--maps" in OS.get_cmdline_user_args():
 		var game = load("res://match.tscn").instantiate()
 		root.add_child(game)

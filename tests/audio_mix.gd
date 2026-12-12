@@ -20,7 +20,12 @@ func run():
 	for voice in sfx.voices:
 		voice.bus = "Test"
 	var failed := false
-	for cue in sfx.FIRE:
+	var prefs = root.get_node("Settings")
+	prefs.volume = 0
+	sfx.play(&"bonk")
+	failed = sfx.voices.any(func(v): return v.playing)
+	prefs.volume = 1
+	for cue in sfx.FIRE + [&"bonk",&"squeak",&"impact"]:
 		capture.clear_buffer()
 		sfx.play(cue)
 		await create_timer(0.35).timeout

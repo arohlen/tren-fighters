@@ -13,6 +13,12 @@ const TIPS = [
 var kind: Kind
 var ammo: int
 var timer := 0.0
+var blink_off := false
+
+func show_expiry(off: bool):
+	blink_off = off
+	modulate.a = 1.0-get_node("/root/Settings").flashes if off else 1.0
+
 var idle := 0.0
 var thrown := false
 var bounced := false
@@ -44,7 +50,7 @@ func take(fighter) -> bool:
 	holder = fighter
 	aim = Vector2(holder.facing,0)
 	idle = 0
-	visible = true
+	show_expiry(false)
 	holder.item = self
 	get_parent().sfx.play(&"pickup",-3.0)
 	sync_grip()
@@ -141,7 +147,7 @@ func advance(dt: float):
 			velocity.x = 0
 			rotation = 0
 			idle += dt
-			visible = idle<13 or int(idle*8)%2==0
+			show_expiry(idle>=13 and int(idle*8)%2!=0)
 			if idle>=15:
 				queue_free()
 	elif not thrown or kind!=Kind.SWORD:

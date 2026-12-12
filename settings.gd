@@ -13,13 +13,42 @@ var paused_local := false
 var editing := false
 var game
 var lan
+var preference_path := "user://presentation.cfg"
+var looks := [["",0,0],["",1,0],["",2,0],["",3,0]]
+var volume := 1.0
+var shake := 1.0
+var flashes := 1.0
+var blood := true
 var axis_ready := {}
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 50
 	bindings.restore()
+	restore_preferences()
 	hide()
+
+func restore_preferences():
+	var config := ConfigFile.new()
+	if config.load(preference_path)!=OK:
+		return
+	for key in ["volume","shake","flashes"]:
+		var value = config.get_value("effects",key,1.0)
+		if value is float or value is int:
+			set(key,clampf(value,0,1))
+	blood = config.get_value("effects","blood",true)==true
+	for i in 4:
+		var row = config.get_value("players",str(i),[])
+		if row is Array and row.size()==3 and row[0] is String and row[1] is int and row[2] is int:
+			looks[i] = [row[0].left(10),clampi(row[1],0,3),clampi(row[2],0,8)]
+
+func save_preferences():
+	var config := ConfigFile.new()
+	for key in ["volume","shake","flashes","blood"]:
+		config.set_value("effects",key,get(key))
+	for i in 4:
+		config.set_value("players",str(i),looks[i])
+	return config.save(preference_path)
 
 func open_menu():
 	game = get_tree().current_scene
@@ -31,6 +60,8 @@ func open_menu():
 	main_page()
 
 func close_menu():
+	if lan and lan.page=="title":
+		lan.screen.first_button.grab_focus()
 	listening = Vector2i(-1,-1)
 	editing = false
 	hide()
@@ -93,14 +124,44 @@ func button(title,x,y,w,h,action,primary:=false) -> Button:
 
 func main_page():
 	editing = false
-	page(415,151,450,418)
+	page(155,113,970,494)
+	var on_title: bool = lan!=null and lan.page=="title"
+	label("Sound & effects",498,57,32)
+	label("Saved on this computer",500,115,16,SOFT)
+	var warning := label("",500,433,16,Color.SALMON)
+	for key in ["volume","shake","flashes"]:
+		var y := 162+["volume","shake","flashes"].find(key)*68
+		label({"volume":"Effects volume","shake":"Screen shake","flashes":"Flash intensity"}[key],500,y,17)
+		var value := label("%d%%" % roundi(get(key)*100),856,y,17,GREEN)
+		var slider := HSlider.new()
+		slider.position = Vector2(500,y+28)
+		slider.size = Vector2(410,22)
+		slider.step = 5
+		slider.value = get(key)*100
+		panel.add_child(slider)
+		slider.value_changed.connect(func(amount):
+			set(key,amount/100.0)
+			value.text = "%d%%" % amount
+			if save_preferences()!=OK:
+				warning.text = "Could not save settings.")
+	var toggle := CheckButton.new()
+	toggle.position = Vector2(495,375)
+	toggle.size = Vector2(420,45)
+	toggle.text = "Cartoon blood and stains"
+	toggle.button_pressed = blood
+	panel.add_child(toggle)
+	toggle.toggled.connect(func(enabled):
+		blood = enabled
+		if save_preferences()!=OK:
+			warning.text = "Could not save settings.")
 	label("TREN FIGHTERS",37,33,16,GREEN)
-	label("Game menu",35,57,36)
+	label("Settings" if on_title else "Game menu",35,57,36)
 	var live: bool = lan!=null and lan.online
-	label("LAN play continues while this menu is open." if live else "Start or Esc to resume",37,115,16,SOFT)
-	button("Resume",36,165,378,48,close_menu,true).grab_focus()
+	label("LAN play continues while this menu is open." if live else ("Start or Esc to go back" if on_title else "Start or Esc to resume"),37,115,16,SOFT)
+	button("Back" if on_title else "Resume",36,165,378,48,close_menu,true).grab_focus()
 	button("Controls",36,224,378,48,controls_page)
-	if lan:
+	if lan and not on_title:
+		button("Main menu",36,401,378,48,return_home)
 		var action := "Leave LAN" if lan.opened else "LAN play"
 		button(action,36,283,378,48,toggle_lan)
 		if not lan.opened:
@@ -110,6 +171,10 @@ func main_page():
 			button(title,36,342,378,48,toggle_practice)
 		elif live and lan.host and game.phase==game.Phase.FINISHED:
 			button("Rematch",36,342,378,48,rematch)
+
+func return_home():
+	close_menu()
+	lan.main_menu()
 
 func toggle_lan():
 	close_menu()
@@ -215,7 +280,12 @@ func _input(event):
 	if escape or start:
 		get_viewport().set_input_as_handled()
 		if not visible:
-			open_menu()
+			var current = get_tree().current_scene
+			var session = current.get("lan") if current else null
+			if session and session.page in ["local","host","join","custom"]:
+				session.main_menu()
+			else:
+				open_menu()
 		elif listening.x>=0:
 			refresh()
 		elif editing:
@@ -229,7 +299,10 @@ func _input(event):
 		get_viewport().set_input_as_handled()
 		var focus := get_viewport().gui_get_focus_owner()
 		if event.pressed and focus is Button and panel.is_ancestor_of(focus):
-			focus.pressed.emit()
+			if focus.toggle_mode:
+				focus.button_pressed = not focus.button_pressed
+			else:
+				focus.pressed.emit()
 
 func _unhandled_input(_event):
 	if visible:

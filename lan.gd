@@ -4,6 +4,7 @@ const PORT := 28760
 const DISCOVERY := 28761
 const MAGIC := "TREN/2"
 const Stage = preload("res://arena.gd")
+var page := ""
 var opened := false
 var online := false
 var host := false
@@ -49,11 +50,35 @@ func _ready():
 	multiplayer.server_disconnected.connect(func(): fail("The host left. This match has ended."))
 	multiplayer.peer_disconnected.connect(depart)
 
+func main_menu(note := ""):
+	leave()
+	opened = true
+	page = "title"
+	if game.arena:
+		game.remove_child(game.arena)
+		game.arena.queue_free()
+		game.arena = null
+	screen.title(note)
+
+func setup(mode):
+	page = mode
+	if mode=="join":
+		browse()
+	else:
+		screen.browser("")
+
+func cancel_setup():
+	if page.is_empty():
+		back()
+	else:
+		main_menu()
+
 func handle_key(code) -> bool:
 	if not opened:
 		if code!=KEY_L:
 			return false
 		opened = true
+		page = ""
 		game.arena.set_physics_process(false)
 		game.overlay.hide()
 		browse()
@@ -79,6 +104,7 @@ func browse(note := ""):
 		search_time = 0
 
 func back():
+	page = ""
 	leave()
 	opened = false
 	screen.hide()
@@ -113,8 +139,11 @@ func leave():
 
 func fail(reason):
 	if online or connecting:
-		leave()
-		browse(reason)
+		if game.launch_menu:
+			main_menu(reason)
+		else:
+			leave()
+			browse(reason)
 
 func host_game(choices: Array):
 	var peer := ENetMultiplayerPeer.new()
@@ -126,6 +155,7 @@ func host_game(choices: Array):
 		return
 	multiplayer.multiplayer_peer = peer
 	multiplayer.server_relay = false
+	page = ""
 	host = true
 	online = true
 	lobby = true
@@ -154,6 +184,7 @@ func join_game(address: String, choices: Array):
 	screen.waiting("Joining "+address+"…   •   Esc for menu")
 
 func _connected():
+	page = ""
 	register.rpc_id(1,MAGIC,profiles)
 
 func _process(dt):
@@ -420,7 +451,7 @@ func send_sound(cue):
 
 @rpc("authority","call_remote","unreliable",3)
 func sound(cue: StringName):
-	if online:
+	if online and game.arena:
 		game.arena.sfx.play(cue)
 
 func send_effect(point,radius,color):
@@ -429,5 +460,5 @@ func send_effect(point,radius,color):
 
 @rpc("authority","call_remote","unreliable",3)
 func flash(point: Vector2,radius: float,color: Color):
-	if online:
+	if online and game.arena:
 		game.arena.ring(point,radius,color)

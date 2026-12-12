@@ -23,11 +23,17 @@ var enabled := K.values()
 var blocks := []
 var weapons := []
 var shots := []
+var background := preload("res://backdrop.gd").new()
+var fx := preload("res://effects.gd").new()
+var hit_stop := 0.0
 var sfx := preload("res://weapon_audio.gd").new()
 @onready var settings = get_node("/root/Settings")
 
 func _ready():
 	add_child(sfx)
+	background.z_index = -2
+	add_child(background)
+	add_child(fx)
 	var points := [Vector2(310,510),Vector2(970,510),Vector2(640,370)]
 	var spawns := [Vector2(355,630),Vector2(925,630),Vector2(225,490),Vector2(1055,490)]
 	if layout==0 and not practice:
@@ -49,12 +55,12 @@ func _ready():
 		points = [Vector2(310,510),Vector2(970,510),Vector2(190,360),Vector2(1090,360)]
 	elif layout==3:
 		ledges = [LEDGES[0],LEDGES[1],LEDGES[2],
-			Rect2(24,480,400,32),Rect2(856,480,400,32),Rect2(474,318,332,36),
+			Rect2(24,480,321,32),Rect2(935,480,321,32),Rect2(474,318,332,36),
 			Rect2(24,188,280,32),Rect2(976,188,280,32),
 			Rect2(510,488,260,16),Rect2(170,330,205,16),Rect2(905,330,205,16)]
 		solid_count = 8
 		spawns = [Vector2(365,630),Vector2(915,630),Vector2(155,480),Vector2(1125,480)]
-		points = [Vector2(310,535),Vector2(970,535),Vector2(235,365),Vector2(1045,365)]
+		points = [Vector2(365,500),Vector2(915,500),Vector2(235,365),Vector2(1045,365)]
 	elif layout==4:
 		ledges = [Rect2(160,610,320,110),Rect2(800,610,320,110),LEDGES[1],LEDGES[2],
 			Rect2(80,450,300,16),Rect2(900,450,300,16),Rect2(490,380,300,16),
@@ -211,6 +217,11 @@ func fade(node):
 
 func ring(point,radius,color):
 	effect.emit(point,radius,color)
+	if radius>=110:
+		fx.burst(point,"blast")
+	if settings.flashes<=0:
+		return
+	color.a *= settings.flashes
 	var line := Line2D.new()
 	line.position = point
 	for i in 33:
@@ -233,16 +244,6 @@ func explode(point,rocket:=false):
 	ring(point,radius*0.73,Color.GOLD)
 	if rocket:
 		ring(point,65,Color("fff5bf"))
-		for i in 16:
-			var spark := Line2D.new()
-			var ray := Vector2.from_angle(i*TAU/16)
-			spark.points = PackedVector2Array([Vector2.ZERO,ray*(16+i%4*6)])
-			spark.width = 3+i%3
-			spark.default_color = Color("ffcb58") if i%2 else Color("fff4db")
-			spark.position = point
-			add_child(spark)
-			spark.create_tween().tween_property(spark,"position",point+ray*(100+i%3*26),0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			fade(spark)
 	for p in players:
 		var delta_pos: Vector2 = p.position-Vector2(0,32)-point
 		if not p.dead and delta_pos.length()<=radius:
@@ -274,6 +275,9 @@ func resolve():
 			if bounds.intersects(Rect2(point-Vector2(17,10),Vector2(34,20))):
 				hits.append([target,kind,attacker.facing])
 	for hit in hits:
+		hit_stop = 0.04
+		sfx.play(&"bonk" if hit[1]==Fighter.Strike.PUNCH else &"squeak")
+		fx.trauma = 2.6
 		hit[0].receive(hit[1],hit[2])
 
 func eliminate(fighter):
@@ -281,6 +285,10 @@ func eliminate(fighter):
 		return
 	if fighter.item:
 		fighter.item.release(fighter.facing)
+	if fighter.position.y<690:
+		fx.burst(fighter.position-Vector2(0,34),"splash")
+		if multiplayer.is_server():
+			sfx.play(&"impact")
 	fighter.dead = true
 	fighter.hide()
 	fighter.collision_layer = 0
@@ -322,27 +330,3 @@ func _unhandled_key_input(event):
 					get_tree().reload_current_scene()
 			KEY_9: eliminate(players[0])
 			KEY_0: eliminate(players[1])
-
-func _draw():
-	if layout!=0:
-		preload("res://scenery.gd").paint(self,layout)
-		return
-	# Dusk skyline behind the training roof.
-	for y in range(0,720,2):
-		draw_rect(Rect2(0,y,1280,2),Color("101333").lerp(Color("ad5387"),y/720.0))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 73
-	for i in 125:
-		draw_circle(Vector2(rng.randf()*1280,rng.randf()*370),rng.randf()*1.5,Color("ffffff77"))
-	for r in [158,134,112,93]:
-		draw_circle(Vector2(640,210),r,Color("ffb68113") if r>93 else Color("ffbc88"))
-	for layer in 3:
-		for x in range(0,1280,54):
-			var top := rng.randi_range(290,505)+layer*70
-			var c := [Color("583463"),Color("342751"),Color("201d42")][layer] as Color
-			draw_rect(Rect2(x,top,55,720-top),c)
-			draw_line(Vector2(x+21,top),Vector2(x+21,top-34),c,3)
-			for y in range(top+12,630,15):
-				for j in 3:
-					if rng.randf()<0.3:
-						draw_rect(Rect2(x+8+j*14,y,7,4),Color("ffc69155"))

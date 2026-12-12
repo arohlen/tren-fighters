@@ -265,9 +265,9 @@ func _draw():
 		draw_set_transform(head.rotated(tumble),tumble,Vector2(facing,1))
 		preload("res://accessory.gd").paint(self,look)
 		draw_set_transform(Vector2.ZERO,tumble)
-	if flash > 0:
+	if flash > 0 and get_node("/root/Settings").flashes>0:
 		var center := neck-Vector2(signf(velocity.x)*12,-6)
 		for i in 9:
 			var ray := Vector2.RIGHT.rotated(i*TAU/9)
 			var edge := center+ray*(34-140*flash)
-			draw_line(edge,edge+ray*flash*(120 if i%2 else 75),Color("fff3a2"),3,true)
+			draw_line(edge,edge+ray*flash*(120 if i%2 else 75),Color(Color("fff3a2"),get_node("/root/Settings").flashes),3,true)

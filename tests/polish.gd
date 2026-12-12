@@ -1,0 +1,68 @@
+extends SceneTree
+
+var failed := false
+
+func check(ok,label):
+	failed = failed or not ok
+	print("PASS " if ok else "FAIL ",label)
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	change_scene_to_file("res://main.tscn")
+	await scene_changed
+	var game = current_scene
+	var lan = game.lan
+	var ui = lan.screen
+	var prefs = root.get_node("Settings")
+	prefs.preference_path = "user://test-presentation-%d.cfg" % OS.get_process_id()
+	check(lan.page=="title" and game.arena==null,"static main menu")
+	lan.setup("custom")
+	var row = ui.rows[0]
+	row[0].text = "Nova"
+	row[1].select(2)
+	row[2].select(6)
+	ui.save_looks()
+	prefs.open_menu()
+	for node in prefs.panel.get_children():
+		if node is HSlider:
+			node.value = 5
+			node.value = 0
+		if node is CheckButton:
+			node.button_pressed = true
+			node.button_pressed = false
+	prefs.close_menu()
+	prefs.looks[0] = ["",0,0]
+	prefs.blood = true
+	prefs.volume = 1
+	prefs.shake = 1
+	prefs.flashes = 1
+	prefs.restore_preferences()
+	check(not prefs.blood and prefs.volume==0 and prefs.shake==0 and prefs.flashes==0,"preferences reload")
+	lan.setup("local")
+	ui.host_pressed(true)
+	var a = game.arena
+	check(a.names[0]=="Nova" and a.players[0].look==6 and a.colors[0]==a.COLORS[2],"custom appearance reaches local match")
+	var fx = a.fx
+	var before = a.get_child_count()
+	a.ring(Vector2(640,350),120,Color.WHITE)
+	fx.burst(Vector2(640,350),"splash")
+	fx._process(0.01)
+	check(a.get_child_count()==before and fx.camera.offset==Vector2.ZERO and fx.particles.all(func(p): return p.kind!="splash"),"reduced effects")
+	prefs.blood = true
+	prefs.shake = 1
+	prefs.flashes = 1
+	fx.burst(Vector2(640,350),"splash")
+	fx._process(0.01)
+	check(fx.camera.offset!=Vector2.ZERO and fx.particles.any(func(p): return p.kind=="splash"),"impact particles and camera impulse")
+	fx.stains.append({"life":1.0,"body":a.terrain.bodies[0],"x":30,"size":4})
+	prefs.blood = false
+	fx._process(0.01)
+	check(fx.stains.is_empty() and fx.particles.all(func(p): return p.kind!="splash"),"existing stains and droplets clear")
+	prefs.open_menu()
+	prefs.return_home()
+	await process_frame
+	check(not paused and game.arena==null and lan.page=="title","return home")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(prefs.preference_path))
+	quit(int(failed))

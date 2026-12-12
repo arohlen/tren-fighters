@@ -7,6 +7,9 @@ const FIRE := [&"snap", &"thump", &"chatter", &"crack", &"launch", &"lob", &"sla
 # Each layer is [delay ms, length ms, start Hz, end Hz, tone gain,
 # filtered noise gain, noise smoothing coefficient, attack ms].
 const LAYERS := {
+	&"bonk": [[0,195,510,132,.72,.26,.4,1],[9,128,882,530,.27,0,0,3]],
+	&"squeak": [[0,94,590,1580,.42,0,0,4],[65,135,1660,420,.39,.11,.5,2]],
+	&"impact": [[0,295,205,42,.86,1.1,.37,1],[39,290,418,84,.41,.62,.18,2]],
 	&"count": [[0,154,440,440,.47,0,0,4]],
 	&"fight": [[0,245,880,880,.4,0,0,4],[32,240,1320,1320,.21,0,0,6]],
 	&"warning": [[0,140,740,740,.38,0,0,3]],
@@ -48,12 +51,13 @@ func _ready():
 
 func play(cue: StringName, gain_db := 0.0):
 	triggered.emit(cue)
-	if AudioServer.get_driver_name()=="Dummy":
+	var volume: float = get_node("/root/Settings").volume
+	if volume<=0 or AudioServer.get_driver_name()=="Dummy":
 		return
 	var voice := voices[cursor]
 	cursor = (cursor+1)%voices.size()
 	voice.stream = clips[cue]
-	voice.volume_db = -7.0 + gain_db
+	voice.volume_db = -7.0 + gain_db + linear_to_db(volume)
 	voice.pitch_scale = variation.randf_range(0.96,1.04)
 	voice.play()
 

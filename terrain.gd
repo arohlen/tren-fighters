@@ -86,7 +86,7 @@ func _draw():
 	if arena.layout==1:
 		var depth := press()
 		if fmod(elapsed,7)>=3.5:
-			draw_rect(Rect2(565,0,150,630),Color(1,0.12,0.08,0.18+0.08*sin(18*elapsed)))
+			draw_rect(Rect2(565,0,150,630),Color(1,0.12,0.08,0.18+0.08*arena.settings.flashes*sin(18*elapsed)))
 			for x in [565,715]:
 				draw_dashed_line(Vector2(x,0),Vector2(x,630),Color.SALMON,3,12)
 		draw_rect(Rect2(595,0,90,depth),Color("393547"))

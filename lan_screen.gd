@@ -3,6 +3,7 @@ extends CanvasLayer
 const MINT = Color("35f5cf")
 const SOFT = Color("bdc7ee")
 var lan
+var first_button
 var panel
 var status
 var addresses
@@ -53,13 +54,15 @@ func button(title,x,y,width,action,primary:=false):
 	node.text = title
 	node.position = Vector2(x,y)
 	node.custom_minimum_size = Vector2(width,42)
-	node.focus_mode = Control.FOCUS_NONE
+	node.focus_mode = Control.FOCUS_ALL
 	if primary:
 		var style := StyleBoxFlat.new()
 		style.bg_color = MINT
 		style.set_corner_radius_all(5)
-		node.add_theme_stylebox_override("normal",style)
-		node.add_theme_color_override("font_color",Color("111329"))
+		for state in ["normal","hover","pressed"]:
+			node.add_theme_stylebox_override(state,style)
+		for state in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
+			node.add_theme_color_override(state,Color("111329"))
 	node.pressed.connect(action)
 	panel.add_child(node)
 	return node
@@ -91,6 +94,35 @@ func waiting(text):
 	box(Rect2(290,280,700,110))
 	label(text,28,37,22)
 
+func title(note):
+	clear()
+	var art := preload("res://title.gd").new()
+	add_child(art)
+	panel = art
+	var actions := [lan.setup.bind("local"),lan.setup.bind("host"),lan.setup.bind("join"),
+		lan.setup.bind("custom"),get_node("/root/Settings").open_menu,get_tree().quit]
+	var titles := ["Local Play","Host LAN Game","Join LAN Game","Customize","Settings","Quit"]
+	for i in titles.size():
+		var item = button(titles[i],76,245+i*64,338,actions[i],i==0)
+		item.custom_minimum_size.y = 51
+		item.focus_mode = Control.FOCUS_ALL
+		item.add_theme_font_size_override("font_size",19)
+		if i==0:
+			first_button = item
+			item.grab_focus()
+	if not note.is_empty():
+		status = label(note,53,656,16,Color("ffd477"))
+
+func save_looks():
+	var prefs = get_node("/root/Settings")
+	for i in rows.size():
+		var row = rows[i]
+		prefs.looks[i] = [row[0].text,row[1].selected,row[2].selected]
+	if prefs.save_preferences()==OK:
+		lan.main_menu()
+	else:
+		notice("Could not save your choices.")
+
 func browser(note):
 	clear()
 	rows.clear()
@@ -100,20 +132,67 @@ func browser(note):
 	add_child(dim)
 	box(Rect2(94,57,1092,606))
 	label("TREN FIGHTERS",34,25,17,MINT)
-	label("Match setup",34,49,38)
-	button("Back",890,35,165,lan.back)
+	var mode: String = lan.page
+	var custom := mode=="custom"
+	label({"local":"Local Play","host":"Host LAN Game","join":"Join LAN Game","custom":"Customize"}.get(mode,"Match setup"),34,49,38)
+	button("Back",890,35,165,lan.cancel_setup)
 	label("This computer",34,120,23)
-	label("Keyboard + mouse for one fighter. Add a controller per extra seat.",34,158,15,SOFT)
+	label("Choose a default name, color and accessory for each player." if custom else ("Two can share a keyboard. For 3–4 players, add a pad per extra seat." if mode=="local" else "Keyboard + mouse for one fighter. Add a controller per extra seat."),34,158,15,SOFT)
 	var seats := option(["1 player","2 players","3 players","4 players"],35,195,150)
+	seats.visible = not custom
+	var prefs = get_node("/root/Settings")
 	for i in 4:
 		var y := 250+i*49
 		var row := [field("",34,y,175,10),option(lan.Stage.NAMES,220,y,135),option(lan.Stage.LOOKS,366,y,180)]
 		row[0].placeholder_text = "Player "+str(i+1)
-		row[1].select(i)
+		var saved = prefs.looks[i]
+		row[0].text = saved[0]
+		row[1].select(saved[1])
+		row[2].select(saved[2])
 		for node in row:
 			node.visible = i==0
 		rows.append(row)
 	seats.item_selected.connect(show_rows)
+	if custom:
+		show_rows(3)
+		for i in 4:
+			var actor := preload("res://fighter.gd").new()
+			actor.position = Vector2(665+i*106,363)
+			actor.scale = Vector2.ONE*2.35
+			actor.collision_layer = 0
+			actor.collision_mask = 0
+			panel.add_child(actor)
+			var row = rows[i]
+			var preview := func(_index):
+				actor.ink = lan.Stage.COLORS[row[1].selected]
+				actor.look = row[2].selected
+				actor.queue_redraw()
+			row[1].item_selected.connect(preview)
+			row[2].item_selected.connect(preview)
+			preview.call(0)
+			label("P"+str(i+1),650+i*106,389,18,SOFT)
+		button("Save",34,483,511,save_looks,true).grab_focus()
+		status = label(note,34,550,16,Color("ffd477"))
+		return
+	if mode=="local":
+		seats.select(1)
+		show_rows(1)
+	if mode in ["","join"]:
+		join_form()
+	if mode!="join":
+		rules_form(312 if mode.is_empty() else 120)
+		hazards = option(["Hazards on","Hazards off"],34 if mode.is_empty() else 575,483 if mode.is_empty() else 288,175)
+	if mode in ["","local"]:
+		var play = button("Local play",220 if mode.is_empty() else 575,483,286 if mode.is_empty() else 477,host_pressed.bind(true),true)
+		if mode=="local":
+			play.grab_focus()
+	if mode in ["","host"]:
+		button("Host LAN game",575,483,477,host_pressed.bind(false),true)
+	if mode in ["host","join"]:
+		seats.grab_focus()
+	status = label(note,34,550,16,Color("ffd477"))
+
+func join_form():
 	label("Find a match",575,120,23)
 	addresses = option(["Searching the LAN…"],575,165,475)
 	addresses.item_selected.connect(choose_server)
@@ -121,20 +200,18 @@ func browser(note):
 	ip = field("",575,248,300,45)
 	ip.placeholder_text = "192.168.1.10"
 	button("Join",886,246,165,join_pressed,true)
-	label("Match rules",575,312,23)
-	label("Wins",575,350,14,SOFT)
-	label("Seconds",671,350,14,SOFT)
-	label("Maps",786,350,14,SOFT)
-	goal = option(range(1,11),575,372,84)
+
+func rules_form(y):
+	label("Match rules",575,y,23)
+	label("Wins",575,y+38,14,SOFT)
+	label("Seconds",671,y+38,14,SOFT)
+	label("Maps",786,y+38,14,SOFT)
+	goal = option(range(1,11),575,y+60,84)
 	goal.select(4)
-	seconds = option([30,45,60,90,120],671,372,101)
+	seconds = option([30,45,60,90,120],671,y+60,101)
 	seconds.select(2)
-	maps = choices("All maps",lan.Stage.MAPS,786,372,266)
-	pool = choices("All weapons",["Pistol","Shotgun","Machine gun","Sniper","Rocket","Grenade","Sword","Laser"],575,426,477)
-	hazards = option(["Hazards on","Hazards off"],34,483,175)
-	button("Local play",220,483,286,host_pressed.bind(true),true)
-	button("Host LAN game",575,483,477,host_pressed.bind(false),true)
-	status = label(note,34,550,16,Color("ffd477"))
+	maps = choices("All maps",lan.Stage.MAPS,786,y+60,266)
+	pool = choices("All weapons",["Pistol","Shotgun","Machine gun","Sniper","Rocket","Grenade","Sword","Laser"],575,y+114,477)
 
 func choices(title,values,x,y,width):
 	var menu := MenuButton.new()

@@ -7,6 +7,7 @@ enum Phase { COUNTDOWN, PLAY, SURVIVAL, RESULT, FINISHED, PRACTICE }
 @export_range(1,10) var target := 5
 @export_range(5,300) var duration := 60
 @export_range(2,4) var seats := 2
+@export var launch_menu := false
 var phase := Phase.COUNTDOWN
 var scores := []
 var bag := []
@@ -25,7 +26,10 @@ func _ready():
 	lan.name = "LAN"
 	add_child(lan)
 	add_child(overlay)
-	start_match()
+	if launch_menu:
+		lan.main_menu()
+	else:
+		start_match()
 
 func start_match():
 	scores.resize(seats)
@@ -96,6 +100,9 @@ func _physics_process(dt):
 				remaining = duration*rate
 				overlay.hide()
 		Phase.PLAY, Phase.SURVIVAL:
+			if not lan.online and arena.hit_stop>0:
+				arena.hit_stop -= dt
+				return
 			arena._physics_process(dt)
 			finish_tick()
 		Phase.RESULT:

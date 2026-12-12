@@ -21,11 +21,11 @@ func _initialize():
 	run.call_deferred()
 
 func run():
-	game = load("res://match.tscn").instantiate()
+	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	lan = game.lan
 	lan.loopback_only = true
-	lan.handle_key(KEY_L)
+	lan.setup("host" if role=="host" else "join")
 	if role=="host":
 		lan.screen.rows[0][0].text = "Host"
 		lan.screen.host_pressed()

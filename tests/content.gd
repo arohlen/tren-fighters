@@ -56,6 +56,25 @@ func run():
 				t.advance(1)
 				check(t.bodies[4].collision_layer==0,"collapse removes collision")
 			3:
+				for side in 2:
+					var x := 365 if side==0 else 915
+					var fighter = a.players.filter(func(f): return absf(f.position.x-x)<1).front()
+					var index = a.players.find(fighter)
+					a.network_inputs = [a.NEUTRAL,a.NEUTRAL,a.NEUTRAL,a.NEUTRAL]
+					a.network_inputs[index] = [0.0,1,Vector2.ZERO]
+					for tick in 150:
+						await physics_frame
+						a._physics_process(1.0/120)
+						a.network_inputs[index] = a.NEUTRAL
+					check(a.blocks[side].cooldown>0,"Warehouse lower spawn jump "+str(side))
+					a.network_inputs[index] = [1.0 if side==0 else -1.0,0,Vector2.ZERO]
+					for tick in 28:
+						await physics_frame
+						a._physics_process(1.0/120)
+					a.network_inputs[index] = [0.0,16,Vector2.ZERO]
+					await physics_frame
+					a._physics_process(1.0/120)
+					check(fighter.item!=null and fighter.is_on_floor(),"Warehouse ground pickup "+str(side))
 				a.explode(Vector2(640,470))
 				check(t.gone and t.bodies[8].collision_layer==0,"blast breaks bridge")
 				var snapshot = game.lan.replica.capture(game)

@@ -20,7 +20,7 @@ func capture(game) -> Array:
 		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,p.burst,p.recoil_x,p.extra,p.cooldown,p.stride,p.air,p.squat,p.lean,p.phase,p.slide])
 	for w in arena.weapons:
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
-			objects.append([w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.ammo,w.timer,w.visible])
+			objects.append([w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.ammo,w.timer,not w.blink_off])
 	for s in arena.shots:
 		if is_instance_valid(s) and not s.is_queued_for_deletion():
 			objects.append([s.get_instance_id(),s.kind,s.position,s.rotation,s.trail_length])
@@ -110,7 +110,7 @@ func apply(game,state,active,id):
 			obj.aim = row[5]
 			obj.ammo = row[6]
 			obj.timer = row[7]
-			obj.visible = row[8]
+			obj.show_expiry(not row[8])
 			if obj.holder:
 				obj.holder.item = obj
 				obj.sync_grip()

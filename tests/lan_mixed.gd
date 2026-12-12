@@ -4,12 +4,12 @@ func _initialize():
 	run.call_deferred()
 
 func run():
-	var game = load("res://match.tscn").instantiate()
+	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	var lan = game.lan
 	lan.loopback_only = true
-	lan.handle_key(KEY_L)
 	var server := OS.get_cmdline_user_args()[0]=="host"
+	lan.setup("host" if server else "join")
 	if server:
 		lan.host_game([["Alpha",0,0],["Beta",1,1]])
 		if not lan.host:
@@ -30,7 +30,7 @@ func run():
 			if joined:
 				print("PASS host disconnect ",lan.screen.status.text)
 				print("Received volley ",volley)
-				quit(0 if jumped and volley and lan.screen.visible else 1)
+				quit(0 if jumped and volley and lan.screen.visible and lan.page=="title" else 1)
 				return
 			continue
 		if not joined and not server:
