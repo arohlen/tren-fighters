@@ -8,7 +8,10 @@ var players := []
 var previous := [0,0,0,0]
 const COLORS = [Color("35f5cf"),Color("ff596f"),Color("ffd358"),Color("9fb5ff")]
 const NAMES = ["MINT","CORAL","GOLD","IRIS"]
-const MAPS = ["ROOFTOPS","SPLIT LEVEL","HIGH WIRE"]
+const MAPS = ["ROOFTOPS","FACTORY","SKY HIGH","WAREHOUSE","VOLCANO"]
+const LOOKS = ["Classic","Headband","Sunglasses","Cowboy hat","Viking helmet","Top hat","Crown","Beanie","Mohawk"]
+var hazards := true
+var terrain := preload("res://terrain.gd").new()
 var practice := true
 var seats := 2
 var layout := 0
@@ -27,7 +30,7 @@ func _ready():
 	add_child(sfx)
 	var points := [Vector2(310,510),Vector2(970,510),Vector2(640,370)]
 	var spawns := [Vector2(355,630),Vector2(925,630),Vector2(225,490),Vector2(1055,490)]
-	if layout==1:
+	if layout==0 and not practice:
 		ledges = [Rect2(100,630,435,90),Rect2(745,630,435,90),
 			LEDGES[1],LEDGES[2],Rect2(65,480,330,16),Rect2(885,480,330,16),
 			Rect2(480,430,320,16),Rect2(265,286,225,16),Rect2(790,286,225,16)]
@@ -41,6 +44,24 @@ func _ready():
 		solid_count = 2
 		points = [Vector2(330,415),Vector2(950,415),Vector2(640,285)]
 		spawns = [Vector2(260,575),Vector2(1020,575),Vector2(245,395),Vector2(1035,395)]
+	elif layout==1:
+		ledges[5] = Rect2(530,375,220,16)
+		points = [Vector2(310,510),Vector2(970,510),Vector2(190,360),Vector2(1090,360)]
+	elif layout==3:
+		ledges = [LEDGES[0],LEDGES[1],LEDGES[2],
+			Rect2(24,480,400,32),Rect2(856,480,400,32),Rect2(474,318,332,36),
+			Rect2(24,188,280,32),Rect2(976,188,280,32),
+			Rect2(510,488,260,16),Rect2(170,330,205,16),Rect2(905,330,205,16)]
+		solid_count = 8
+		spawns = [Vector2(365,630),Vector2(915,630),Vector2(155,480),Vector2(1125,480)]
+		points = [Vector2(310,535),Vector2(970,535),Vector2(235,365),Vector2(1045,365)]
+	elif layout==4:
+		ledges = [Rect2(160,610,320,110),Rect2(800,610,320,110),LEDGES[1],LEDGES[2],
+			Rect2(80,450,300,16),Rect2(900,450,300,16),Rect2(490,380,300,16),
+			Rect2(230,235,240,16),Rect2(810,235,240,16),Rect2(535,125,210,16)]
+		solid_count = 4
+		points = [Vector2(295,485),Vector2(985,485),Vector2(340,270),Vector2(940,270)]
+		spawns = [Vector2(370,610),Vector2(910,610),Vector2(165,450),Vector2(1115,450)]
 	if not practice:
 		spawns = spawns.slice(0,seats)
 		spawns.shuffle()
@@ -51,7 +72,13 @@ func _ready():
 		add_child(block)
 	for i in ledges.size():
 		var rect: Rect2 = ledges[i]
-		var body := StaticBody2D.new()
+		var body: StaticBody2D
+		if layout==1 and i==5:
+			body = AnimatableBody2D.new()
+			body.sync_to_physics = false
+		else:
+			body = StaticBody2D.new()
+		terrain.bodies.append(body)
 		body.position = rect.position
 		var shape := CollisionShape2D.new()
 		shape.shape = RectangleShape2D.new()
@@ -62,6 +89,9 @@ func _ready():
 			shape.one_way_collision = true
 		body.add_child(shape)
 		add_child(body)
+	add_child(terrain)
+	move_child(terrain,0)
+	terrain.sync()
 	for i in seats:
 		var fighter := Fighter.new()
 		fighter.position = spawns[i]-Vector2(0,10 if practice else 0)
@@ -97,6 +127,7 @@ func move_player(i: int, dt: float, frame: Array) -> int:
 	return pressed
 
 func _physics_process(dt):
+	terrain.advance(dt)
 	advance_weapons(dt)
 	for i in seats:
 		var p = players[i]
@@ -120,6 +151,7 @@ func _physics_process(dt):
 				w.toss()
 			elif (pressed&32) or (w.kind==K.MACHINE and frame[1]&32):
 				w.fire()
+	terrain.contacts()
 	resolve()
 
 func snap_aim(input: Vector2, facing: float) -> Vector2:
@@ -194,6 +226,7 @@ func rocket_launch(point):
 	ring(point,32,Color("ffcc64"))
 
 func explode(point,rocket:=false):
+	terrain.blast(point,155 if rocket else 115)
 	sfx.play(&"boom" if rocket else &"blast")
 	var radius := 155 if rocket else 115
 	ring(point,radius,Color.ORANGE_RED)
@@ -256,6 +289,13 @@ func eliminate(fighter):
 	doll.position = fighter.position
 	add_child(doll)
 	doll.build(fighter)
+	if fighter.look:
+		var hat := preload("res://accessory.gd").new()
+		hat.style = fighter.look
+		hat.position = fighter.position-Vector2(0,65)
+		hat.linear_velocity = fighter.velocity*0.4+Vector2(-150*fighter.facing,-310)
+		hat.angular_velocity = 9*fighter.facing
+		add_child(hat)
 
 func summon(p,kind):
 	if p.dead or p.stun>0:
@@ -284,6 +324,9 @@ func _unhandled_key_input(event):
 			KEY_0: eliminate(players[1])
 
 func _draw():
+	if layout!=0:
+		preload("res://scenery.gd").paint(self,layout)
+		return
 	# Dusk skyline behind the training roof.
 	for y in range(0,720,2):
 		draw_rect(Rect2(0,y,1280,2),Color("101333").lerp(Color("ad5387"),y/720.0))
@@ -303,9 +346,3 @@ func _draw():
 				for j in 3:
 					if rng.randf()<0.3:
 						draw_rect(Rect2(x+8+j*14,y,7,4),Color("ffc69155"))
-	for rect in ledges:
-		draw_rect(rect,Color("101228"))
-		if rect.size.x>30:
-			draw_rect(Rect2(rect.position,Vector2(rect.size.x,4)),Color("a7bffc") if rect.size.y==16 else Color("efe2ff"))
-			for x in range(rect.position.x+9,rect.end.x-5,24):
-				draw_line(Vector2(x,rect.position.y+7),Vector2(x-4,rect.position.y+12),Color("504876"),3)

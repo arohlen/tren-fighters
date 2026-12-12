@@ -1,11 +1,19 @@
 # TREN FIGHTERS handoff
 
-Milestones 1–5 are playable. See [progress and remaining validation](PROGRESS.md). Next is milestone 6, the five themed maps, hazards and expanded customization. Keep hazard simulation on the host and include hazard state in replica.gd.
+Milestones 1–6 are playable. See [progress and remaining validation](PROGRESS.md). Next is milestone 7, menus, effects, accessibility and sound.
+
+## Local setup and maps
+
+Press **L**, select two to four players, choose appearances and rules, then click **Local play**. Two players can share the keyboard. For three or four, connect a controller for each extra seat. Appearance choices last through rematches. The training roof stays fixed.
+
+Factory's striped press warns with a red column. Sky High's cracked gold bridge turns red before collapsing. Blasts destroy Warehouse's cracked bridge. Volcano cycles every 18 seconds. Hazards off fixes machinery in place, preserves bridges and removes the press and lava. Gaps remain lethal. The host resolves contacts and sends terrain timing and collision state to guests.
+
+Run `tests/content.gd` like the rounds suite. Run `tests/preview.gd -- --maps` with graphics enabled for a contact sheet in `user://maps.png`.
 
 ## LAN play
 
-1. Run the same project revision on each computer. From the F5 game, press **L**. Choose a name, color and Classic or Headband appearance for each local seat. Connect one controller per extra seat. Color conflicts use the next available color.
-2. One computer chooses the win target, round time, maps and weapon pool and clicks **Host LAN game**. Others choose the host from the list or enter the host's LAN IP and click **Join**. Use 127.0.0.1 for another process on the same machine.
+1. Run the same project revision on each computer. From the F5 game, press **L**. Choose a name, color and one of nine looks for each local seat. Connect one controller per extra seat. Color conflicts use the next available color.
+2. One computer chooses the win target, round time, maps, hazards and weapon pool and clicks **Host LAN game**. Others choose the host from the list or enter the host's LAN IP and click **Join**. Use 127.0.0.1 for another process on the same machine.
 3. Practice movement in the lobby. Click **Ready** once per computer, including the host. The host clicks **Start match** with two to four fighters. Late joiners spectate until the next round. The host presses Space for a rematch.
 4. **Esc** or controller **Start** opens the menu. Choose Leave LAN to return to a fresh local match. Leaving as host ends everyone's match.
 
@@ -13,7 +21,7 @@ The host listens on UDP 28760 for ENet and UDP 28761 for discovery. Use a truste
 
 lan.gd handles connections, discovery, per-computer ready state, seat ownership and roster changes. lan_screen.gd owns the setup and lobby controls. Only the host runs combat, randomness, scoring and the match clock. Client input changes use reliable delivery. Every fourth physics tick the host sends compressed snapshots in chunks of at most 1,100 bytes. replica.gd predicts local movement and corrects against authoritative positions, interpolates remote positions and renders replicated items. Sound and visual events use a separate channel. Ragdolls are cosmetic local simulations. No host migration or reconnect score recovery.
 
-F5 launches match.tscn. The match controller in match.gd evaluates survivors after all contacts each tick. A lone fighter must survive three more seconds of normal gameplay to score. Zero survivors or multiple survivors at expiry draw. Each new round replaces the entire arena. scoreboard.gd draws only outside play. The three shuffled rooftop layouts are prototypes for map rotation. Themed maps and hazards are milestone 6.
+F5 launches match.tscn. The match controller in match.gd evaluates survivors after all contacts each tick. A lone fighter must survive three more seconds of normal gameplay to score. Zero survivors or multiple survivors at expiry draw. Each new round replaces the entire arena. scoreboard.gd draws only outside play. The five enabled maps shuffle without immediate repeats when possible.
 
 Default play is two fighters. During the first countdown, press 3 with two connected controllers or 4 with three. Mint uses the keyboard and mouse. Controllers in order play Coral, Gold and Iris. Coral also has keyboard controls. At match end use Space, Enter, R or Start → Rematch. P switches to practice and discards current scores. Press P again to start a new match.
 

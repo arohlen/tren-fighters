@@ -108,15 +108,15 @@ func run():
 	check(game.scores==[0,0,0,1],"four-player winner")
 	game.start_match()
 	var maps := [game.last]
-	for i in 11:
+	for i in 19:
 		maps.append(game.next_map())
 	var valid := true
 	for i in maps.size():
 		if i>0 and maps[i]==maps[i-1]:
 			valid = false
-		if i%3==0:
-			var cycle := maps.slice(i,i+3)
+		if i%5==0:
+			var cycle := maps.slice(i,i+5)
 			cycle.sort()
-			valid = valid and cycle==[0,1,2]
+			valid = valid and cycle==[0,1,2,3,4]
 	check(valid,"complete shuffled cycles without repeats")
 	quit(int(failures>0))

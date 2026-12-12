@@ -1,0 +1,72 @@
+extends SceneTree
+
+var failed := false
+
+func _initialize():
+	run.call_deferred()
+
+func check(ok,label):
+	print("PASS " if ok else "FAIL ",label)
+	failed = failed or not ok
+
+func run():
+	var game = load("res://match.tscn").instantiate()
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.lan.handle_key(KEY_L)
+	var ui = game.lan.screen
+	ui.show_rows(1)
+	ui.rows[0][2].select(8)
+	ui.hazards.select(1)
+	ui.host_pressed(true)
+	check(not game.arena.hazards and game.arena.players[0].look==8,"local setup")
+	game.seats = 4
+	for layout in 5:
+		game.replace_stage(false,layout)
+		var a = game.arena
+		var t = a.terrain
+		for i in 4:
+			a.players[i].look = (layout*4+i)%9
+		for tick in 20:
+			await physics_frame
+			a._physics_process(1.0/120)
+		check(t.elapsed==0 and a.players.all(func(p): return p.is_on_floor() and not p.dead),"safe spawns "+a.MAPS[layout])
+		a.hazards = true
+		var p = a.players[0]
+		match layout:
+			0:
+				var count = a.get_child_count()
+				p.look = 7
+				a.eliminate(p)
+				check(a.get_child_count()==count+2,"accessory separates from ragdoll")
+			1:
+				p.position = Vector2(640,610)
+				t.advance(4.5)
+				t.contacts()
+				check(not p.dead and t.bodies[5].position.y!=375 and t.bodies[0].constant_linear_velocity.x!=0,"crusher warns while machinery moves")
+				t.advance(1.2)
+				t.contacts()
+				check(p.dead,"crusher contact")
+			2:
+				p.position = Vector2(640,490)
+				for tick in 30:
+					await physics_frame
+					a._physics_process(1.0/120)
+				check(t.collapse>=0 and not t.gone,"bridge warning")
+				t.advance(1)
+				check(t.bodies[4].collision_layer==0,"collapse removes collision")
+			3:
+				a.explode(Vector2(640,470))
+				check(t.gone and t.bodies[8].collision_layer==0,"blast breaks bridge")
+				var snapshot = game.lan.replica.capture(game)
+				t.gone = false
+				t.sync()
+				game.lan.replica.apply(game,snapshot,[{"peer":1},{"peer":1},{"peer":1},{"peer":1}],2)
+				check(t.gone and t.bodies[8].collision_layer==0,"replica restores collision")
+			4:
+				t.advance(13)
+				t.contacts()
+				check(p.dead and t.lava()==320,"rising lava")
+				t.advance(5)
+				check(t.lava()==720,"lava recedes")
+	quit(int(failed))

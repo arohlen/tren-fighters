@@ -25,10 +25,16 @@ func capture(game) -> Array:
 		if is_instance_valid(s) and not s.is_queued_for_deletion():
 			objects.append([s.get_instance_id(),s.kind,s.position,s.rotation,s.trail_length])
 	return [arena.layout,game.phase,game.remaining,game.number,game.scores,game.winner,game.timeout,
-		fighters,objects,arena.blocks.map(func(b): return b.cooldown)]
+		fighters,objects,arena.blocks.map(func(b): return b.cooldown),
+		arena.hazards,arena.terrain.elapsed,arena.terrain.collapse,arena.terrain.gone]
 
 func apply(game,state,active,id):
 	var arena = game.arena
+	arena.hazards = state[10]
+	arena.terrain.elapsed = state[11]
+	arena.terrain.collapse = state[12]
+	arena.terrain.gone = state[13]
+	arena.terrain.sync()
 	game.phase = state[1]
 	game.remaining = state[2]
 	game.number = state[3]

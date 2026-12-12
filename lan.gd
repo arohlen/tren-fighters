@@ -2,7 +2,7 @@ extends Node
 
 const PORT := 28760
 const DISCOVERY := 28761
-const MAGIC := "TREN/1"
+const MAGIC := "TREN/2"
 const Stage = preload("res://arena.gd")
 var opened := false
 var online := false
@@ -13,6 +13,10 @@ var roster := []
 var active := []
 var ready_peers := {}
 var profiles := []
+var local_players := []
+var local_pool := Stage.K.values()
+var hazards := true
+var local_hazards := true
 var allowed := Stage.K.values()
 var remote := {}
 var pending := {}
@@ -190,7 +194,7 @@ func register(version: String, choices: Array):
 		reject.rpc_id(id,"Not enough seats or incompatible game version.")
 		return
 	for entry in choices:
-		if not entry is Array or entry.size()!=3 or not entry[0] is String or not entry[1] is int or not entry[2] is bool:
+		if not entry is Array or entry.size()!=3 or not entry[0] is String or not entry[1] is int or not entry[2] is int or entry[2]<0 or entry[2]>=Stage.LOOKS.size():
 			reject.rpc_id(id,"Invalid player settings.")
 			return
 	admit(id,choices)
@@ -199,16 +203,21 @@ func register(version: String, choices: Array):
 func reject(reason: String):
 	fail(reason)
 
-func admit(id,choices):
+func make_players(id,choices,existing: Array) -> Array:
+	var result := existing.duplicate()
 	for i in choices.size():
 		var entry = choices[i]
 		var color := clampi(entry[1],0,3)
-		while roster.any(func(r): return r.color==color):
+		while result.any(func(r): return r.color==color):
 			color = (color+1)%4
 		var nick: String = entry[0].strip_escapes().strip_edges().left(10)
 		if nick.is_empty():
 			nick = Stage.NAMES[color]
-		roster.append({"peer":id,"seat":i,"nick":nick,"color":color,"band":entry[2]})
+		result.append({"peer":id,"seat":i,"nick":nick,"color":color,"look":int(entry[2])})
+	return result
+
+func admit(id,choices):
+	roster = make_players(id,choices,roster)
 	ready_peers[id] = not lobby
 	if lobby:
 		reset_lobby()
@@ -248,6 +257,15 @@ func reset_lobby():
 	game.phase = game.Phase.PLAY
 	game.replace_stage(false,0)
 
+func dress(players):
+	var arena = game.arena
+	for i in mini(players.size(),arena.seats):
+		var r = players[i]
+		arena.names[i] = r.nick
+		arena.colors[i] = Stage.COLORS[r.color]
+		arena.players[i].ink = arena.colors[i]
+		arena.players[i].look = r.look
+
 func configure_stage():
 	var arena = game.arena
 	remote.clear()
@@ -255,12 +273,7 @@ func configure_stage():
 	pending.clear()
 	last_sent.clear()
 	replica.clear()
-	for i in active.size():
-		var r = active[i]
-		arena.names[i] = r.nick
-		arena.colors[i] = Stage.COLORS[r.color]
-		arena.players[i].ink = arena.colors[i]
-		arena.players[i].headband = r.band
+	dress(active)
 	if host:
 		epoch += 1
 		arena.sfx.triggered.connect(send_sound)

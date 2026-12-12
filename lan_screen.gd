@@ -8,6 +8,7 @@ var status
 var addresses
 var ip
 var rows := []
+var hazards
 var maps
 var pool
 var goal
@@ -99,14 +100,14 @@ func browser(note):
 	add_child(dim)
 	box(Rect2(94,57,1092,606))
 	label("TREN FIGHTERS",34,25,17,MINT)
-	label("LAN Play",34,49,38)
-	button("Local play",890,35,165,lan.back)
+	label("Match setup",34,49,38)
+	button("Back",890,35,165,lan.back)
 	label("This computer",34,120,23)
 	label("Keyboard + mouse for one fighter. Add a controller per extra seat.",34,158,15,SOFT)
 	var seats := option(["1 player","2 players","3 players","4 players"],35,195,150)
 	for i in 4:
 		var y := 250+i*49
-		var row := [field("",34,y,175,10),option(lan.Stage.NAMES,220,y,135),option(["Classic","Headband"],366,y,140)]
+		var row := [field("",34,y,175,10),option(lan.Stage.NAMES,220,y,135),option(lan.Stage.LOOKS,366,y,180)]
 		row[0].placeholder_text = "Player "+str(i+1)
 		row[1].select(i)
 		for node in row:
@@ -120,7 +121,7 @@ func browser(note):
 	ip = field("",575,248,300,45)
 	ip.placeholder_text = "192.168.1.10"
 	button("Join",886,246,165,join_pressed,true)
-	label("Host a match",575,312,23)
+	label("Match rules",575,312,23)
 	label("Wins",575,350,14,SOFT)
 	label("Seconds",671,350,14,SOFT)
 	label("Maps",786,350,14,SOFT)
@@ -130,7 +131,9 @@ func browser(note):
 	seconds.select(2)
 	maps = choices("All maps",lan.Stage.MAPS,786,372,266)
 	pool = choices("All weapons",["Pistol","Shotgun","Machine gun","Sniper","Rocket","Grenade","Sword","Laser"],575,426,477)
-	button("Host LAN game",575,483,477,host_pressed,true)
+	hazards = option(["Hazards on","Hazards off"],34,483,175)
+	button("Local play",220,483,286,host_pressed.bind(true),true)
+	button("Host LAN game",575,483,477,host_pressed.bind(false),true)
 	status = label(note,34,550,16,Color("ffd477"))
 
 func choices(title,values,x,y,width):
@@ -157,12 +160,12 @@ func show_rows(index):
 		for node in rows[i]:
 			node.visible = i<=index
 
-func profiles() -> Array:
+func profiles(local := false) -> Array:
 	var result := []
 	for row in rows:
 		if row[0].visible:
-			result.append([row[0].text,row[1].selected,row[2].selected==1])
-	if result.size()>Input.get_connected_joypads().size()+1:
+			result.append([row[0].text,row[1].selected,row[2].selected])
+	if result.size()>maxi(2 if local else 1,Input.get_connected_joypads().size()+1):
 		notice("Connect a controller for each extra player.")
 		return []
 	return result
@@ -178,8 +181,11 @@ func choose_server(index):
 	if index>0:
 		ip.text = addresses.get_item_metadata(index)
 
-func host_pressed():
-	var entries := profiles()
+func host_pressed(local := false):
+	var entries := profiles(local)
+	if local and entries.size()==1:
+		notice("Choose at least two players for local play.")
+		return
 	if entries.is_empty():
 		return
 	if selected(maps).is_empty() or selected(pool).is_empty():
@@ -188,6 +194,14 @@ func host_pressed():
 	lan.game.target = goal.selected+1
 	lan.game.duration = int(seconds.text)
 	lan.game.maps = selected(maps)
+	if local:
+		lan.local_players = lan.make_players(1,entries,[])
+		lan.local_pool = selected(pool)
+		lan.local_hazards = hazards.selected==0
+		lan.local_defaults = [entries.size(),lan.game.target,lan.game.duration,lan.game.maps]
+		lan.back()
+		return
+	lan.hazards = hazards.selected==0
 	lan.allowed = selected(pool)
 	lan.host_game(entries)
 

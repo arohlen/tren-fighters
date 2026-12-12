@@ -49,12 +49,16 @@ func replace_stage(practice: bool, selected := -1):
 		arena.queue_free()
 	arena = ARENA.instantiate()
 	arena.practice = practice
+	arena.hazards = lan.hazards if lan.online else lan.local_hazards
 	arena.layout = selected if selected>=0 else (0 if practice else next_map())
 	arena.seats = 2 if practice else seats
 	add_child(arena)
 	arena.set_physics_process(practice)
 	if lan.online:
 		lan.configure_stage()
+	elif not practice:
+		arena.enabled = lan.local_pool
+		lan.dress(lan.local_players)
 	if practice:
 		phase = Phase.PRACTICE
 		overlay.hide()

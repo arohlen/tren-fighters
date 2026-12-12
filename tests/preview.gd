@@ -4,6 +4,30 @@ func _initialize():
 	capture.call_deferred()
 
 func capture():
+	if "--maps" in OS.get_cmdline_user_args():
+		var game = load("res://match.tscn").instantiate()
+		root.add_child(game)
+		game.set_physics_process(false)
+		game.overlay.hide()
+		game.seats = 4
+		var sheet := Image.create_empty(960,810,false,Image.FORMAT_RGB8)
+		for i in 6:
+			if i==5:
+				game.lan.handle_key(KEY_L)
+			else:
+				game.replace_stage(false,i)
+				game.arena.terrain.advance(7 if i==4 else 4)
+				for j in 4:
+					game.arena.players[j].look = (4*i+j)%9
+					game.arena.players[j].queue_redraw()
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var picture := root.get_texture().get_image()
+			picture.resize(480,270)
+			picture.convert(Image.FORMAT_RGB8)
+			sheet.blit_rect(picture,Rect2i(0,0,480,270),Vector2i(i%2*480,floori(i/2.0)*270))
+		quit(sheet.save_png("user://maps.png"))
+		return
 	if "--controls" in OS.get_cmdline_user_args():
 		change_scene_to_file("res://match.tscn")
 		await scene_changed
@@ -19,7 +43,7 @@ func capture():
 		game.lan.loopback_only = true
 		game.lan.handle_key(KEY_L)
 		if "--lobby" in OS.get_cmdline_user_args():
-			game.lan.host_game([["Andreas",0,true],["Player 2",1,false],["Player 3",2,true],["Player 4",3,false]])
+			game.lan.host_game([["Andreas",0,1],["Player 2",1,0],["Player 3",2,1],["Player 4",3,0]])
 			game.lan.toggle_ready()
 		for i in 45:
 			await physics_frame

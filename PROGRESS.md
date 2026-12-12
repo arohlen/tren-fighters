@@ -9,7 +9,7 @@ Update the status and evidence after each playable build. See [DESIGN.md](DESIGN
 | 3 | Weapons | Playable · validation pending | Blocks, pickups, ammo and eight weapons |
 | 4 | Round system | Playable · validation pending | Scoring, draws, timeout and map transitions |
 | 5 | LAN | Playable · cross-device validation pending | Lobby, discovery, mixed seats and synchronization |
-| 6 | Content | Pending | Five maps, hazards and customization |
+| 6 | Content | Playable · playtesting pending | Five maps, hazards and customization |
 | 7 | Polish | Pending | Menus, effects, accessibility and sound |
 | 8 | Bots | Pending | Playable practice opponents |
 
@@ -59,3 +59,9 @@ Update the status and evidence after each playable build. See [DESIGN.md](DESIGN
 - [x] Esc / Start menu with keyboard, mouse, stick, trigger and button bindings. Saved locally across launches. Local pause and neutral LAN input.
 - [x] 171 headless checks passed, including 17 controls tests with simulated input. Inspected menu and controls previews.
 - [ ] Confirm navigation, remapping and dead zones with physical controllers.
+
+## Milestone 6 evidence
+
+- Godot 4.8 content tests covered all four spawns on every map, local setup, accessory separation, crusher timing, machinery movement, both bridge types, replicated collision and lava cycling. Round tests covered four complete map cycles.
+- Movement, combat, weapons, controls, audio mix, mode switching, idle timeout and both LAN loopback suites passed. Inspected a rendered contact sheet of all five maps and match setup.
+- Playtest map balance, moving platform prediction and hazard readability on separate Mac and Windows machines. All peers need protocol TREN/2.

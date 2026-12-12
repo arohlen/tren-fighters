@@ -24,7 +24,7 @@ var low := false
 var dropped: PhysicsBody2D
 var collider := CollisionShape2D.new()
 var ink: Color
-var headband := false
+var look := 0
 var phase := 0.0
 var age := 0.0
 var lean := 0.0
@@ -259,11 +259,12 @@ func _draw():
 	stroke(hip,(hip+neck)/2-Vector2(2*facing,0),9,ink)
 	stroke((hip+neck)/2-Vector2(2*facing,0),neck,9,ink)
 	draw_circle(head,11,ink,true,-1,true)
-	if headband:
-		draw_line(head+Vector2(-10,-5),head+Vector2(10,-5),Color.WHITE,4)
-		draw_line(head-Vector2(8*facing,5),head-Vector2(18*facing,9),Color.WHITE,3)
 	for x in [2,7]:
 		draw_circle(head+Vector2(x*facing,-1),1.85,Color.WHITE,true,-1,true)
+	if look:
+		draw_set_transform(head.rotated(tumble),tumble,Vector2(facing,1))
+		preload("res://accessory.gd").paint(self,look)
+		draw_set_transform(Vector2.ZERO,tumble)
 	if flash > 0:
 		var center := neck-Vector2(signf(velocity.x)*12,-6)
 		for i in 9:
