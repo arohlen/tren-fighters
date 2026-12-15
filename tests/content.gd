@@ -39,9 +39,26 @@ func run():
 		match layout:
 			0:
 				var count = a.get_child_count()
-				p.look = 7
+				p.look = 8
 				a.eliminate(p)
 				check(a.get_child_count()==count+2,"accessory separates from ragdoll")
+				var bro = a.players[1]
+				var goblin = a.players[2]
+				goblin.look = a.Fighter.Gear.GOBLIN
+				bro.look = a.Fighter.Gear.BRO
+				a.eliminate(bro)
+				var parts = a.get_children().slice(-3)
+				check(parts.map(func(prop): return prop.piece)==a.Fighter.Gear.Piece.values(),"Gym Bro drops cap, headphones and chain separately")
+				check(parts[0].linear_velocity!=parts[1].linear_velocity and parts[1].linear_velocity!=parts[2].linear_velocity,"independent accessory motion")
+				check(goblin.heat==2,"goblin aura grows after elimination")
+				a.eliminate(goblin)
+				check(a.get_child(-1).style==a.Fighter.Gear.GOBLIN,"goblin prop detaches")
+				var sarm = a.players[3]
+				sarm.look = a.Fighter.Gear.SARM
+				a.eliminate(sarm)
+				var curls = a.get_child(-2)
+				var bud = a.get_child(-1)
+				check(not curls.earbud and bud.earbud and curls.angular_velocity*bud.angular_velocity<0,"SARM curls and earbud separate")
 			1:
 				p.position = Vector2(640,610)
 				t.advance(4.5)
@@ -91,4 +108,19 @@ func run():
 				check(p.dead and t.lava()==320,"rising lava")
 				t.advance(5)
 				check(t.lava()==720,"lava recedes")
+	game.replace_stage(false,0)
+	var stage = game.arena
+	stage.set_physics_process(false)
+	var veteran = stage.players[0]
+	const Old = preload("res://old_school.gd")
+	veteran.look = veteran.Gear.OLD_SCHOOL
+	veteran.position = Vector2(510,630)
+	stage.eliminate(veteran)
+	var doll = stage.get_child(-1)
+	var drops = func(): return doll.get_children().filter(func(node): return node is Old).map(func(prop): return prop.part)
+	check(drops.call()==[Old.Part.HAIR,Old.Part.BAND],"Old School drops hair and band separately")
+	await create_timer(0.8).timeout
+	check(not drops.call().has(Old.Part.STACHE),"moustache stays attached during the fall")
+	await create_timer(0.85).timeout
+	check(drops.call().count(Old.Part.STACHE)==1,"moustache peels off once after a pause")
 	quit(int(failed))

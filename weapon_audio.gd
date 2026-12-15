@@ -8,6 +8,7 @@ const CALLS = {&"lightweight":preload("res://lightweight.wav"),&"rep":preload("r
 # Each layer is [delay ms, length ms, start Hz, end Hz, tone gain,
 # filtered noise gain, noise smoothing coefficient, attack ms].
 const LAYERS := {
+	&"deflate": [[110,850,1050,155,.38,.12,.43,18],[360,560,760,95,.32,.16,.34,12],[1050,180,285,58,.38,.18,.4,3]],
 	&"press": [[210,85,980,240,.32,.28,.7,1],[224,320,460,95,.18,.46,.39,15]],
 	&"menu_tick": [[0,58,940,740,.25,.06,.65,2]],
 	&"menu_select": [[0,94,590,660,.38,0,0,3],[46,128,920,990,.32,0,0,4]],

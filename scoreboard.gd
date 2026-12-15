@@ -34,6 +34,18 @@ func _draw():
 	var accent: Color = stage.colors[game.winner] if won else GOLD
 	var progress := 1.0 if final else clampf((2.0-t)*4,0,1)
 	draw_rect(Rect2(0,0,1280,720),Color(0.04,0.04,0.12,0.58))
+	if won:
+		var actor = stage.players[game.winner]
+		if actor.look==actor.Gear.OLD_SCHOOL:
+			actor.Gear.Old.routine(self,Vector2(166,475),3.0,actor.ink,1.8-actor.victory,1,true)
+		if actor.look==actor.Gear.INFLUENCER:
+			actor.Gear.Creator.routine(self,Vector2(122,475),2.65,actor.ink,1.8-actor.victory,1,true)
+		if actor.look==actor.Gear.ADDICT:
+			actor.Gear.Addict.routine(self,Vector2(165,475),3.0,actor.ink,1.8-actor.victory,1,true,get_node("/root/Settings").shake)
+		if actor.look==actor.Gear.EGO:
+			actor.Gear.Ego.pose(self,Vector2(157,475),3.0,actor.ink,1.8-actor.victory,1)
+		if actor.look==actor.Gear.SARM:
+			actor.SarmArt.mirror(self,Vector2(169,475),3.25,actor.ink,1.8-actor.victory,1)
 	var height: int = 188+game.seats*50
 	draw_rect(Rect2(350,150,580,height),Color("101126f5"))
 	draw_rect(Rect2(350,150,580,5),accent)

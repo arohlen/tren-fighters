@@ -18,7 +18,7 @@ func _ready():
 
 func burst(point: Vector2,kind: String):
 	var red := kind=="splash"
-	var dust := kind in ["dust","shake"]
+	var dust := kind in ["dust","shake","powder"]
 	if red and not prefs.blood:
 		return
 	if not dust:
@@ -28,6 +28,8 @@ func burst(point: Vector2,kind: String):
 		var speed := rng.randf_range(45,115) if dust else rng.randf_range(110,390)
 		var life := rng.randf_range(0.17,0.36)
 		var tint := Color("e6e1ff88") if dust else Color("ffcb58")
+		if kind=="powder":
+			tint = Color("ffffffe0")
 		if kind=="shake":
 			tint = Color("995333") if i%3 else Color("edc292")
 		if red:

@@ -207,6 +207,8 @@ func cancel():
 	struck.clear()
 
 func release(direction: float):
+	if kind==Kind.PRE:
+		get_parent().fx.burst(position,"powder")
 	if phase==Phase.POUR:
 		spend()
 		return
@@ -405,11 +407,23 @@ func sprite_scale() -> Vector2:
 	return Vector2(1,-1) if holder and aim.x<0 and kind not in [Kind.KETTLEBELL,Kind.SHAKER,Kind.PRE] else Vector2.ONE
 
 func _draw():
+	draw_item()
+	if holder and kind!=Kind.SHAKER and not holder.carry_art_offset().is_zero_approx():
+		var offset: Vector2 = holder.carry_art_offset()
+		var edge := 14 if kind==Kind.PLATE else 9
+		offset += Vector2(-holder.facing*edge,3)
+		draw_set_transform(offset.rotated(holder.tumble-rotation),holder.tumble-rotation)
+		draw_circle(Vector2.ZERO,5,INK,true,-1,true)
+		draw_circle(Vector2.ZERO,4,holder.ink,true,-1,true)
+
+func draw_item():
 	if holder and kind==Kind.BARBELL:
 		return
 	var c := Color(PALETTE[kind])
 	var zoom := 1.0+timer*0.09 if phase==Phase.CHARGE else 1.0
 	var origin := Vector2(0,-11).rotated(-rotation) if not holder and not thrown else Vector2.ZERO
+	if holder:
+		origin = holder.carry_art_offset().rotated(holder.tumble-rotation)
 	draw_set_transform(origin,0,sprite_scale()*zoom)
 	if not holder and not thrown:
 		draw_circle(Vector2.ZERO,22,Color(c,0.19))
@@ -485,18 +499,11 @@ func _draw():
 			if phase==Phase.CHARGE:
 				draw_arc(Vector2.ZERO,24,-PI/2,-PI/2+TAU*minf(1,timer),36,Color("ffb563") if timer<1 else Color.YELLOW,2,true)
 		Kind.PRE:
-			panel(-9,-5,18,14,Color("f7f5ea"))
-			draw_rect(Rect2(-9,-4,18,11),c)
-			draw_rect(Rect2(-9,4,18,3),Color("99152c"))
-			draw_rect(Rect2(-9,-4,2,11),Color("65072055"))
-			draw_rect(Rect2(7,-4,2,11),Color("65072077"))
-			panel(-9.5,-9,19,3.5,Color("f9fcff"))
-			for x in range(-8,9,2):
-				draw_line(Vector2(x,-9),Vector2(x,-6),Color("9faac5"),0.6)
-			draw_line(Vector2(-6,5.5),Vector2(6,5.5),Color("ffb64f"),0.8)
-			draw_set_transform_matrix(Transform2D(Vector2(0.20,0),Vector2(-0.055,0.28),origin+Vector2(0,2.7)))
-			draw_string_outline(ThemeDB.fallback_font,Vector2(-45,0),"JACK3D",HORIZONTAL_ALIGNMENT_CENTER,90,20,2,INK)
-			draw_string(ThemeDB.fallback_font,Vector2(-45,0),"JACK3D",HORIZONTAL_ALIGNMENT_CENTER,90,20,Color.WHITE)
+			preload("res://pre_tub.gd").draw(self,origin,22.0,phase==Phase.CONSUME)
+			if holder and holder.look!=holder.Gear.GOBLIN:
+				var hand := origin+Vector2(-10*holder.facing,7)
+				draw_circle(hand,4.7,INK,true,-1,true)
+				draw_circle(hand,3.8,holder.ink,true,-1,true)
 		Kind.SALTS:
 			panel(-8,-7,16,19,c)
 			panel(-5,-12,10,5,STEEL)

@@ -155,6 +155,8 @@ func finish_tick():
 		arena.sfx.play(&"warning")
 
 func results():
+	if winner>=0:
+		arena.players[winner].victory = 1.8
 	phase = Phase.FINISHED if winner>=0 and scores[winner]>=target else Phase.RESULT
 	remaining = 2*rate
 	arena.sfx.play(&"timeout" if timeout else (&"victory" if winner>=0 else &"draw"))

@@ -10,7 +10,7 @@ var previous := [0,0,0,0]
 const COLORS = [Color("35f5cf"),Color("ff596f"),Color("ffd358"),Color("9fb5ff")]
 const NAMES = ["MINT","CORAL","GOLD","IRIS"]
 const MAPS = ["ROOFTOPS","FACTORY","SKY HIGH","WAREHOUSE","VOLCANO"]
-const LOOKS = ["Classic","Headband","Sunglasses","Cowboy hat","Viking helmet","Top hat","Crown","Beanie","Mohawk"]
+const LOOKS = ["Classic","Gym Bro","Tren Goblin","SARM Goblin","Ego Lifter","Pre-Workout Addict","Influencer","Old School","Mohawk"]
 var hazards := true
 var terrain := preload("res://terrain.gd").new()
 var practice := true
@@ -275,13 +275,25 @@ func resolve():
 func eliminate(fighter):
 	if fighter.dead:
 		return
+	if fighter.look==Fighter.Gear.ADDICT and fighter.idle_seconds>=3 and fighter.idle_seconds<3.56:
+		var scoop := preload("res://powder_scoop.gd").new()
+		var lift := smoothstep(3.1,3.4,fighter.idle_seconds)
+		scoop.position = fighter.position+Vector2(fighter.facing*(29-24*lift),-26-22*lift)
+		scoop.linear_velocity = Vector2(fighter.facing*145,-230)
+		scoop.angular_velocity = fighter.facing*17
+		add_child(scoop)
 	if fighter.item:
 		fighter.item.release(fighter.facing)
 	if fighter.position.y<690:
 		fx.burst(fighter.position-Vector2(0,34),"splash")
 		if multiplayer.is_server():
 			sfx.play(&"impact")
+			if fighter.look == Fighter.Gear.GOBLIN:
+				sfx.play(&"deflate")
 	fighter.dead = true
+	for survivor in players:
+		if not survivor.dead and survivor.look == Fighter.Gear.GOBLIN:
+			survivor.heat = mini(3,survivor.heat+1)
 	fighter.hide()
 	fighter.collision_layer = 0
 	fighter.collision_mask = 0
@@ -289,10 +301,56 @@ func eliminate(fighter):
 	doll.position = fighter.position
 	add_child(doll)
 	doll.build(fighter)
-	if fighter.look:
+	if fighter.look in [Fighter.Gear.BRO,Fighter.Gear.SARM]:
+		var sarm: bool = fighter.look == Fighter.Gear.SARM
+		var centers = Fighter.Gear.SARM_CENTERS if sarm else Fighter.Gear.CENTERS
+		for part in centers.size():
+			var prop := Fighter.Gear.new()
+			prop.style = fighter.look
+			if sarm:
+				prop.earbud = part==1
+				if prop.earbud:
+					prop.get_child(0).shape.radius = 3
+			else:
+				prop.piece = part
+			prop.face = fighter.facing
+			var offset: Vector2 = centers[part]*Vector2(prop.face,1)
+			prop.position = fighter.position+(fighter.neck_position()+Vector2(0,-7)+offset).rotated(fighter.tumble)
+			var kick: Vector2 = [Vector2(-120,-325),Vector2(160,-240),Vector2(-205,-125)][part]
+			prop.linear_velocity = fighter.velocity*0.4+kick*Vector2(prop.face,1)
+			prop.angular_velocity = [6,-11,15][part]*prop.face
+			add_child(prop)
+	elif fighter.look == Fighter.Gear.OLD_SCHOOL:
+		var side: float = fighter.facing
+		var at: Vector2 = fighter.global_position+(fighter.neck_position()+Vector2.UP*16).rotated(fighter.tumble)
+		Fighter.Gear.Old.toss(doll,Fighter.Gear.Old.Part.HAIR,at,fighter.velocity*0.4+Vector2(-125*side,-300),-6*side,side)
+		Fighter.Gear.Old.toss(doll,Fighter.Gear.Old.Part.BAND,at,fighter.velocity*0.4+Vector2(152*side,-205),11*side,side)
+	elif fighter.look == Fighter.Gear.INFLUENCER:
+		for phone in [false,true]:
+			var prop := Fighter.Gear.new()
+			prop.style = fighter.look
+			prop.face = fighter.facing
+			prop.phone = phone
+			var offset := Vector2(18*prop.face,-34) if phone else Vector2(0,-67)
+			prop.position = fighter.position+offset.rotated(fighter.tumble)
+			prop.linear_velocity = fighter.velocity*0.4+Vector2(prop.face*(80 if phone else -115),-230 if phone else -310)
+			prop.angular_velocity = (13 if phone else -8)*prop.face
+			add_child(prop)
+	elif fighter.look == Fighter.Gear.EGO:
+		for i in 3:
+			var prop := Fighter.Gear.new()
+			prop.style = fighter.look
+			prop.ego_piece = i
+			prop.position = fighter.position+(fighter.hip_position() if i else fighter.neck_position()+Vector2.UP*14)
+			prop.linear_velocity = fighter.velocity*0.4+[Vector2(-145,-315),Vector2(105,-190),Vector2(210,-300)][i]
+			prop.angular_velocity = [-8,10,-16][i]
+			add_child(prop)
+	elif fighter.look and fighter.look!=Fighter.Gear.ADDICT:
 		var hat := preload("res://accessory.gd").new()
 		hat.style = fighter.look
 		hat.position = fighter.position-Vector2(0,65)
+		if fighter.look == Fighter.Gear.GOBLIN:
+			hat.position = fighter.position+fighter.neck_position()+Vector2(-23*fighter.facing,-18)
 		hat.linear_velocity = fighter.velocity*0.4+Vector2(-150*fighter.facing,-310)
 		hat.angular_velocity = 9*fighter.facing
 		add_child(hat)

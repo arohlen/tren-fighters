@@ -47,6 +47,8 @@ func apply(game,state,active,id):
 	game.remaining = state[2]
 	game.number = state[3]
 	game.scores = state[4]
+	if state[5]>=0 and state[5]!=game.winner:
+		arena.players[state[5]].victory = 1.8
 	game.winner = state[5]
 	game.timeout = state[6]
 	game.overlay.visible = game.phase in [game.Phase.COUNTDOWN,game.Phase.RESULT,game.Phase.FINISHED]
