@@ -196,13 +196,14 @@ func main_page():
 	label("TREN FIGHTERS",37,33,16,GREEN)
 	label("Settings" if on_title else "Game menu",35,57,36)
 	var live: bool = lan!=null and lan.online
-	label("LAN play continues while this menu is open." if live else ("Start or Esc to go back" if on_title else "Start or Esc to resume"),37,115,16,SOFT)
+	label("Play continues while this menu is open." if live else ("Start or Esc to go back" if on_title else "Start or Esc to resume"),37,115,16,SOFT)
 	button("Back" if on_title else "Resume",36,165,378,48,close_menu,true).grab_focus()
 	button("Controls",36,224,378,48,controls_page)
 	if lan and not on_title:
 		button("Main menu",36,401,378,48,return_home)
 		var action := "Leave LAN" if lan.opened else "LAN play"
-		button(action,36,283,378,48,toggle_lan)
+		if not OS.has_feature("web"):
+			button(action,36,283,378,48,toggle_lan)
 		if not lan.opened:
 			var title := "Start match" if game.phase==game.Phase.PRACTICE else "Practice"
 			if game.phase==game.Phase.FINISHED:

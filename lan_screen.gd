@@ -99,12 +99,16 @@ func waiting(text):
 
 func title(note):
 	clear()
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("document.body.dataset.menu = 'title'; document.title = 'TREN FIGHTERS'",true)
 	var art := preload("res://title.gd").new()
 	add_child(art)
 	panel = art
 	var actions := [lan.setup.bind("local"),lan.setup.bind("host"),lan.setup.bind("join"),
 		lan.setup.bind("custom"),get_node("/root/Settings").open_menu,get_tree().quit]
 	var titles := ["Local Play","Host LAN Game","Join LAN Game","Customize","Settings","Quit"]
+	if OS.has_feature("web"):
+		titles = ["Local Play","Create Online Room","Join Online Room","Customize","Settings"]
 	for i in titles.size():
 		var item = button(titles[i],76,245+i*64,338,actions[i],i==0)
 		item.custom_minimum_size.y = 51
@@ -136,7 +140,11 @@ func browser(note):
 	label("TREN FIGHTERS",34,25,17,MINT)
 	var mode: String = lan.page
 	var custom := mode=="custom"
-	label({"local":"Local Play","host":"Host LAN Game","join":"Join LAN Game","custom":"Customize"}.get(mode,"Match setup"),34,49,38)
+	var headings := {"local":"Local Play","host":"Host LAN Game","join":"Join LAN Game","custom":"Customize"}
+	if OS.has_feature("web"):
+		headings.merge({"host":"Create Online Room","join":"Join Online Room"},true)
+		JavaScriptBridge.eval("document.body.dataset.menu = "+JSON.stringify(mode),true)
+	label(headings.get(mode,"Match setup"),34,49,38)
 	button("Back",890,35,165,lan.cancel_setup)
 	label("This computer",34,120,23)
 	label("Choose a default name, color and accessory for each player." if custom else ("Two can share a keyboard. For 3–4 players, add a pad per extra seat." if mode=="local" else "Keyboard + mouse for one fighter. Add a controller per extra seat."),34,158,15,SOFT)
@@ -188,12 +196,18 @@ func browser(note):
 		if mode=="local":
 			play.grab_focus()
 	if mode in ["","host"]:
-		button("Host LAN game",575,483,477,host_pressed.bind(false),true)
+		button("Create room" if OS.has_feature("web") else "Host LAN game",575,483,477,host_pressed.bind(false),true)
 	if mode in ["host","join"]:
 		seats.grab_focus()
 	status = label(note,34,550,16,Color("ffd477"))
 
 func join_form():
+	if OS.has_feature("web"):
+		label("Room code",575,120,23)
+		ip = field(lan.invite,575,165,300,12)
+		button("Join",886,163,165,join_pressed,true)
+		label("Choose your fighter, then join the room.",575,225,16,SOFT)
+		return
 	label("Find a match",575,120,23)
 	addresses = option(["Searching the LAN…"],575,165,475)
 	addresses.item_selected.connect(choose_server)
@@ -298,6 +312,12 @@ func join_pressed():
 
 func room():
 	clear()
+	if lan.web_room:
+		JavaScriptBridge.eval("delete document.body.dataset.menu",true)
+		if lan.lobby:
+			JavaScriptBridge.eval("document.title = 'Lobby (%d/4) | TREN FIGHTERS'" % lan.roster.size(),true)
+		else:
+			JavaScriptBridge.eval("document.title = 'Match | TREN FIGHTERS'",true)
 	var id := multiplayer.get_unique_id()
 	if not lan.lobby:
 		if not lan.active.any(func(r): return r.peer==id):
@@ -307,7 +327,7 @@ func room():
 			hide()
 		return
 	box(Rect2(36,18,1208,190))
-	label("LAN LOBBY",24,14,23,MINT)
+	label("ONLINE" if lan.web_room else "LAN LOBBY",24,14,23,MINT)
 	label("First to %d    /    %ds    /    Esc or Start for menu" % [lan.game.target,lan.game.duration],208,19,17,SOFT)
 	for i in lan.roster.size():
 		var r = lan.roster[i]
@@ -318,6 +338,15 @@ func room():
 	if lan.host:
 		var start = button("Start match",870,125,152,lan.begin)
 		start.disabled = not lan.can_start()
+	if lan.web_room:
+		label("Room  "+lan.web_room.code,24,135,18,MINT)
+		var link = field(lan.web_room.link,242,126,399,0)
+		link.editable = false
+		button("Copy invite link",652,125,185,func():
+			link.select_all()
+			link.grab_focus()
+			DisplayServer.clipboard_set(link.text))
+		return
 	var ips := Array(IP.get_local_addresses()).filter(func(a): return a.contains(".") and not a.contains(":") and not a.begins_with("127."))
 	var location := "Host IP   "+", ".join(ips).left(52) if lan.host else "Practice movement while you wait for the host."
 	status = label(location,24,139,16,SOFT)

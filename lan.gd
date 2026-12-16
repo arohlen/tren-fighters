@@ -2,12 +2,14 @@ extends Node
 
 const PORT := 28760
 const DISCOVERY := 28761
-const MAGIC := "TREN/4"
+const MAGIC := "TREN/6"
 const Stage = preload("res://arena.gd")
 var page := ""
 var opened := false
 var online := false
 var host := false
+var web_room
+var invite := ""
 var lobby := false
 var connecting := false
 var roster := []
@@ -20,6 +22,8 @@ var hazards := true
 var local_hazards := true
 var allowed := Stage.K.values()
 var remote := {}
+var input_ticks := {}
+var input_changes := {}
 var pending := {}
 var last_sent := {}
 var epoch := 0
@@ -46,9 +50,31 @@ func _ready():
 	local_defaults = [game.seats,game.target,game.duration,game.maps]
 	add_child(screen)
 	multiplayer.connected_to_server.connect(_connected)
-	multiplayer.connection_failed.connect(func(): fail("Could not reach the host. Check the IP and UDP port 28760."))
+	multiplayer.connection_failed.connect(func(): fail("Could not reach the host." if web_room else "Could not reach the host. Check the IP and UDP port 28760."))
 	multiplayer.server_disconnected.connect(func(): fail("The host left. This match has ended."))
 	multiplayer.peer_disconnected.connect(depart)
+
+func open_invite():
+	if OS.has_feature("web"):
+		invite = JavaScriptBridge.eval("new URL(location.href).searchParams.get('room') || ''",true)
+		if not invite.is_empty():
+			setup("join")
+
+func connect_room(entries: Array, create: bool, code := ""):
+	if create:
+		code = Crypto.new().generate_random_bytes(6).hex_encode()
+	code = code.to_lower()
+	if code.length()!=12 or not code.is_valid_hex_number(false) or code.contains("-") or code.contains("+"):
+		screen.notice("Enter the 12-character room code.")
+		return
+	profiles = entries
+	if not create:
+		invite = code
+	connecting = true
+	web_room = preload("res://web_room.gd").new()
+	add_child(web_room)
+	screen.waiting("Creating room…" if create else "Joining room…")
+	web_room.start(code,create)
 
 func main_menu(note := ""):
 	leave()
@@ -62,7 +88,7 @@ func main_menu(note := ""):
 
 func setup(mode):
 	page = mode
-	if mode=="join":
+	if mode=="join" and not OS.has_feature("web"):
 		browse()
 	else:
 		screen.browser("")
@@ -75,7 +101,7 @@ func cancel_setup():
 
 func handle_key(code) -> bool:
 	if not opened:
-		if code!=KEY_L:
+		if code!=KEY_L or OS.has_feature("web"):
 			return false
 		opened = true
 		page = ""
@@ -118,7 +144,11 @@ func leave():
 	if udp:
 		udp.close()
 		udp = null
-	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+	if web_room:
+		web_room.stop()
+		web_room = null
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	elif multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	roster = []
@@ -146,6 +176,9 @@ func fail(reason):
 			browse(reason)
 
 func host_game(choices: Array):
+	if OS.has_feature("web"):
+		connect_room(choices,true)
+		return
 	var peer := ENetMultiplayerPeer.new()
 	if loopback_only:
 		peer.set_bind_ip("127.0.0.1")
@@ -155,19 +188,26 @@ func host_game(choices: Array):
 		return
 	multiplayer.multiplayer_peer = peer
 	multiplayer.server_relay = false
+	start_lobby(choices)
+	udp = PacketPeerUDP.new()
+	if udp.bind(discovery_port,"127.0.0.1" if loopback_only else "*")!=OK:
+		screen.notice("Discovery unavailable. Join by IP.")
+
+func start_lobby(choices: Array):
+	connecting = false
 	page = ""
 	host = true
 	online = true
 	lobby = true
 	if udp:
 		udp.close()
-	udp = PacketPeerUDP.new()
-	var result := udp.bind(discovery_port,"127.0.0.1" if loopback_only else "*")
+		udp = null
 	admit(1,choices)
-	if result!=OK:
-		screen.notice("Discovery unavailable. Join by IP.")
 
 func join_game(address: String, choices: Array):
+	if OS.has_feature("web"):
+		connect_room(choices,false,address)
+		return
 	if not address.is_valid_ip_address():
 		screen.notice("Enter the host's LAN IP address.")
 		return
@@ -300,6 +340,8 @@ func dress(players):
 func configure_stage():
 	var arena = game.arena
 	remote.clear()
+	input_ticks.clear()
+	input_changes.clear()
 	arena.enabled = allowed
 	pending.clear()
 	last_sent.clear()
@@ -370,11 +412,18 @@ func intercept(dt: float) -> bool:
 		if r.peer==local_id:
 			input = arena.read_input(i,r.seat,count)
 			if not host and (input!=last_sent.get(i) or frame%12==0):
-				control.rpc_id(1,epoch,r.seat,input[0],input[1],input[2])
+				if input!=last_sent.get(i):
+					input_changes[i] = frame
+				control.rpc_id(1,epoch,r.seat,input[0],input[1],input[2],frame)
 				last_sent[i] = input
 		elif host:
 			if pending.has(i) and not pending[i].is_empty():
-				remote[i] = pending[i].pop_front()
+				var sample: Array = pending[i].pop_front()
+				input_ticks[i] = sample.pop_back()
+				input_changes[i] = input_ticks[i]
+				remote[i] = sample
+			elif input_ticks.has(i):
+				input_ticks[i] += 1
 			input = remote.get(i,Stage.NEUTRAL)
 		frames.append(input)
 	if not host:
@@ -393,7 +442,7 @@ func intercept(dt: float) -> bool:
 	return false
 
 @rpc("any_peer","call_remote","reliable",1)
-func control(stage: int,seat: int,axis: float,buttons: int,aim: Vector2):
+func control(stage: int,seat: int,axis: float,buttons: int,aim: Vector2,client_tick: int):
 	if not host or stage!=epoch or not is_finite(axis) or not aim.is_finite():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -402,7 +451,7 @@ func control(stage: int,seat: int,axis: float,buttons: int,aim: Vector2):
 			if not pending.has(i):
 				pending[i] = []
 			if pending[i].size()<12:
-				pending[i].append([clampf(axis,-1,1),buttons&2047,aim.limit_length()])
+				pending[i].append([clampf(axis,-1,1),buttons&2047,aim.limit_length(),client_tick])
 			return
 
 func publish():
@@ -443,7 +492,7 @@ func snapshot(stage: int,tick: int,index: int,count:int,size:int,chunk: PackedBy
 		game.seats = active.size()
 		game.replace_stage(false,state[0])
 		screen.room()
-	replica.apply(game,state,active,multiplayer.get_unique_id())
+	replica.apply(game,state,active,multiplayer.get_unique_id(),tick)
 
 func send_sound(cue):
 	if ready_peers.size()>1:

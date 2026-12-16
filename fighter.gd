@@ -37,6 +37,12 @@ var used_wall := 0.0
 var extra := true
 var low := false
 var dropped: PhysicsBody2D
+var visual_offset := Vector2.ZERO
+# Godot's contact flags describe the most recent move_and_slide. After a
+# rewind the first step needs the contacts from the restored tick instead.
+var restored_contact := false
+var restored_floor := false
+var restored_support: PhysicsBody2D
 var collider := CollisionShape2D.new()
 var ink: Color
 var emote := preload("res://emotes/emote.gd").new()
@@ -117,6 +123,9 @@ func support() -> PhysicsBody2D:
 	return null
 
 func step(dt: float, axis: float, down: bool, jump: bool):
+	var ground := restored_floor if restored_contact else is_on_floor()
+	var base := restored_support if restored_contact else support()
+	restored_contact = false
 	tumble = move_toward(tumble,0,dt*2)
 	if dead:
 		return
@@ -138,8 +147,6 @@ func step(dt: float, axis: float, down: bool, jump: bool):
 		move_and_slide()
 		pose(dt)
 		return
-	var ground := is_on_floor()
-	var base := support()
 	if dropped and position.y > dropped.position.y + 14:
 		remove_collision_exception_with(dropped)
 		dropped = null
@@ -276,7 +283,7 @@ func _draw():
 		draw_circle(Vector2.ZERO,23,Color(0,0,0,0.32))
 		draw_set_transform(Vector2.ZERO)
 	# Keep antialiasing at display resolution on enlarged menu fighters.
-	draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+	draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	var hip := hip_position()
 	var neck := neck_position()
 	var dancing: bool = emote.action == emote.DANCE and is_on_floor() and absf(velocity.x)<15 and stun<=0 and anim==Strike.NONE and not low
@@ -388,16 +395,16 @@ func _draw():
 				continue
 			eye_x = -9*sin(eye_angle)
 		draw_circle((head+Vector2(eye_x,-1))*scale.x,(3 if boost>0 else 1.85)*scale.x,Color.GREEN_YELLOW if boost>0 else Color.WHITE,true,-1,true)
-	draw_set_transform(Vector2.ZERO,tumble)
+	draw_set_transform(visual_offset,tumble)
 	if scream>0 or crash>0:
 		draw_circle(head+Vector2(4*facing,5),6 if scream>0 else 3,Color("291430"))
 	if foam>0:
 		for i in 12:
 			draw_circle(head+Vector2(sin(i*7)*9,i*2.1),3,Color("995333") if i%3 else Color("edc292"))
 	if look:
-		draw_set_transform(head.rotated(tumble),tumble,Vector2((-1 if sin(yaw)>0 else 1) if spinning else facing,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2((-1 if sin(yaw)>0 else 1) if spinning else facing,1))
 		preload("res://accessory.gd").paint(self,look)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	if flash > 0 and get_node("/root/Settings").flashes>0:
 		var center := neck-Vector2(signf(velocity.x)*12,-6)
 		for i in 9:
