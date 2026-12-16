@@ -18,6 +18,12 @@ Run `tests/content.gd` like the rounds suite. Run `tests/preview.gd -- --maps` w
 
 ## Browser invites
 
+### Production deployment
+
+Cloudflare Workers Builds watches `main` on `arohlen/tren-fighters`. Preview builds are disabled. The repository root is the working directory. The build command is `bash server/ci.sh` and the deploy command is `npm --prefix server run deploy`. The build verifies the pinned Godot editor and web template, imports the project, runs five headless suites and exports the game. Update the download URLs, archive offsets and checksums together when upgrading Godot.
+
+Check the commit and build logs in Cloudflare under **Workers & Pages → tren-fighters → Deployments**. A failed build leaves the previous deployment live. Use the manual deploy command below only for recovery.
+
 [Play Tren Fighters](https://tren-fighters.tren-fighters.workers.dev/). To run the browser smoke test against this deployment, use `GAME_ORIGIN=https://tren-fighters.tren-fighters.workers.dev npm --prefix server test`. This creates a temporary public room.
 
 Open the web build in desktop Chrome. Choose **Create Online Room**, set the rules, then click **Create room** and **Copy invite link**. Guests open the link, choose their fighters and click **Join**. Each computer clicks **Ready**, then the host clicks **Start match**. Use **Esc → Main menu** to leave. Keep the host tab in front, since background tabs can slow or suspend the game. Closing the host ends the room.
