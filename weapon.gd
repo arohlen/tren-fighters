@@ -207,6 +207,8 @@ func cancel():
 	struck.clear()
 
 func release(direction: float):
+	if kind==Kind.SHAKER and phase!=Phase.POUR:
+		get_parent().shaker_dropped(position)
 	if kind==Kind.PRE:
 		get_parent().fx.burst(position,"powder")
 	if phase==Phase.POUR:
@@ -495,7 +497,10 @@ func draw_item():
 			for i in 4:
 				draw_line(Vector2(3,i*4),Vector2(7,i*4),BRIGHT,1)
 			if holder:
-				draw_circle(Vector2(-7,3),4.5,holder.ink,true,-1,true)
+				if holder.look==holder.Gear.POWER:
+					holder.Gear.Power.wrist_wrap(self,Vector2(-7,3),Vector2(-17,5),Vector2(-4,7))
+				else:
+					draw_circle(Vector2(-7,3),4.5,holder.ink,true,-1,true)
 			if phase==Phase.CHARGE:
 				draw_arc(Vector2.ZERO,24,-PI/2,-PI/2+TAU*minf(1,timer),36,Color("ffb563") if timer<1 else Color.YELLOW,2,true)
 		Kind.PRE:

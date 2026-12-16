@@ -19,17 +19,18 @@ func run():
 	ui.pool.id_pressed.emit(game.arena.K.PRE)
 	check(not ui.selected(ui.pool).has(game.arena.K.PRE) and ui.selected(ui.pool).size()==8,"toggle pickup across tier headers")
 	ui.show_rows(1)
-	ui.rows[0][2].select(8)
+	ui.rows[0][2].select(game.arena.Fighter.Gear.NATURAL)
 	ui.hazards.select(1)
 	ui.host_pressed(true)
-	check(not game.arena.hazards and game.arena.players[0].look==8,"local setup")
+	check(not game.arena.hazards and game.arena.players[0].look==game.arena.Fighter.Gear.NATURAL,"local setup")
+	check(game.arena.Fighter.Gear.RASTA_TAM>=game.arena.LOOKS.size(),"conversion hat stays outside selectable roster")
 	game.seats = 4
 	for layout in 5:
 		game.replace_stage(false,layout)
 		var a = game.arena
 		var t = a.terrain
 		for i in 4:
-			a.players[i].look = (layout*4+i)%9
+			a.players[i].look = (layout*4+i)%a.LOOKS.size()
 		for tick in 20:
 			await physics_frame
 			a._physics_process(1.0/120)
@@ -38,10 +39,30 @@ func run():
 		var p = a.players[0]
 		match layout:
 			0:
-				var count = a.get_child_count()
-				p.look = 8
+				for slot in [0,1]:
+					var actor = a.players[slot]
+					actor.anim = actor.Strike.PUNCH
+					actor.wind = 1.0
+					actor.idle_seconds = 3.2
+					actor._physics_process(0.01)
+					check(actor.idle_seconds>3.2,"idle resumes after punch "+a.LOOKS[slot])
+					actor.velocity.x = 50
+					actor._physics_process(0.01)
+					check(actor.idle_seconds==0,"movement interrupts idle "+a.LOOKS[slot])
+					actor.velocity.x = 0
+					actor.victory = 0.01
+					actor._physics_process(0.02)
+					check(actor.victory==0,"win pose ends "+a.LOOKS[slot])
+				const Power = preload("res://powerlifter.gd")
+				p.look = p.Gear.POWER
 				a.eliminate(p)
-				check(a.get_child_count()==count+2,"accessory separates from ragdoll")
+				var power_doll = a.get_child(-1)
+				var verdict = power_doll.get_children().filter(func(node): return node is Power)[0]
+				var props = power_doll.get_children().filter(func(node): return node is RigidBody2D and not node.has_node("Limb"))
+				check(props.size()==3 and props[0].angular_velocity*props[2].angular_velocity<0,"Powerlifter drops beard and independent wrist wraps")
+				check(verdict.impact<0,"judges wait for landing")
+				await create_timer(0.85).timeout
+				check(verdict.impact>=0.54,"red lights follow the impact")
 				var bro = a.players[1]
 				var goblin = a.players[2]
 				goblin.look = a.Fighter.Gear.GOBLIN
@@ -123,4 +144,23 @@ func run():
 	check(not drops.call().has(Old.Part.STACHE),"moustache stays attached during the fall")
 	await create_timer(0.85).timeout
 	check(drops.call().count(Old.Part.STACHE)==1,"moustache peels off once after a pause")
+	var rat = stage.players[1]
+	rat.look = rat.Gear.RAT
+	check(stage.LOOKS[rat.look]=="Gym Rat" and rat.look!=rat.Gear.RASTA_TAM,"Gym Rat has a distinct roster slot")
+	stage.summon(rat,stage.K.SHAKER)
+	rat.item.position = rat.position+Vector2.LEFT*18
+	rat.item.release(1)
+	check(rat.rat.sniff>0 and rat.rat.scent<0,"Gym Rat smells a dropped shaker")
+	rat.velocity.x = -300
+	rat.facing = -1
+	for tick in 60:
+		rat.rat.tick(rat,1.0/120)
+	check(rat.rat.sway>1,"tail trails a leftward run")
+	rat.velocity.x = 300
+	rat.facing = 1
+	rat.rat.tick(rat,1.0/120)
+	check(rat.rat.sway>0,"tail keeps momentum on reversal")
+	for tick in 60:
+		rat.rat.tick(rat,1.0/120)
+	check(rat.rat.sway<0,"tail settles after reversal")
 	quit(int(failed))

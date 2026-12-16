@@ -3,6 +3,30 @@ extends RefCounted
 const DARK := Color("260e28")
 const RED := Color("f52c48")
 
+static func flex_portrait(c,actor):
+	const Art = preload("res://old_school.gd")
+	var origin := Vector2(165,475)
+	var s := 3.0
+	var t: float = 1.8-actor.victory
+	var pump := smoothstep(0,0.42,t)*(1-smoothstep(1.0,1.55,t))
+	var ink: Color = actor.ink
+	var neck := Vector2(-4,-45-4*pump)
+	c.draw_set_transform(origin,0,Vector2.ONE*s)
+	for d in [-1,1]:
+		var color := ink.darkened(0.2) if d<0 else ink
+		Art.line(c,[Vector2(0,-26),Vector2(d*14,-16),Vector2(d*16,-4)],color,8)
+		var elbow := neck+Vector2(d*33,6-6*pump)
+		Art.line(c,[neck,elbow,neck+Vector2(d*26,-14-4*pump)],color,11)
+		var bicep := neck.lerp(elbow,0.62)
+		c.draw_circle(bicep,10+4*pump,color,true,-1,true)
+		vein(c,bicep,1,t)
+	Art.line(c,[Vector2(0,-26),neck],ink,16)
+	c.draw_set_transform(origin+(neck+Vector2(-13,-8))*s,0,Vector2.ONE*s)
+	prop(c,1,-0.65+0.07*sin(t*6))
+	c.draw_set_transform(origin+(neck+Vector2(4,-7))*s)
+	face(c,ink,s,t,pump,0,maxf(0.001,actor.victory),c.get_node("/root/Settings").flashes)
+	c.draw_set_transform(Vector2.ZERO)
+
 static func prop(c,s: float,angle: float,slosh := 0.0):
 	var axis := Vector2.UP.rotated(angle)*s
 	var cross := axis.orthogonal()

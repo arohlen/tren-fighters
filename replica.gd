@@ -137,6 +137,8 @@ func apply(game,state,active,id):
 				obj.speeds = row[8]
 				obj.radii = row[9]
 		else:
+			if obj.kind==obj.Kind.SHAKER and obj.holder and row[4]<0:
+				arena.shaker_dropped(row[2])
 			obj.holder = null if row[4]<0 else arena.players[row[4]]
 			obj.aim = row[5]
 			obj.phase = row[6]

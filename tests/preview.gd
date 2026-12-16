@@ -48,7 +48,7 @@ func capture():
 				game.replace_stage(false,i)
 				game.arena.terrain.advance(7 if i==4 else 4)
 				for j in 4:
-					game.arena.players[j].look = (4*i+j)%9
+					game.arena.players[j].look = (4*i+j)%game.arena.LOOKS.size()
 					game.arena.players[j].queue_redraw()
 			await process_frame
 			await RenderingServer.frame_post_draw

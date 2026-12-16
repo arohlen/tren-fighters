@@ -46,6 +46,8 @@ func build(fighter):
 			var lower := segment(mid,tip,3.6,color,fighter.velocity+Vector2(s*120,-90))
 			pin(torso,upper,start)
 			pin(upper,lower,mid)
+	if fighter.look == fighter.Gear.POWER:
+		fighter.Gear.Power.new().setup(self,fighter,torso)
 
 const Old = preload("res://old_school.gd")
 

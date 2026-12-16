@@ -36,6 +36,17 @@ func _draw():
 	draw_rect(Rect2(0,0,1280,720),Color(0.04,0.04,0.12,0.58))
 	if won:
 		var actor = stage.players[game.winner]
+		if actor.look in [0,actor.Gear.BRO]:
+			var art = actor.ClassicPose if actor.look==0 else actor.BroPose
+			art.routine(self,Vector2(165,475),3.0,actor.ink,1.8-actor.victory,1,true)
+		if actor.look==actor.Gear.GOBLIN:
+			actor.Gear.GoblinArt.flex_portrait(self,actor)
+		if actor.look==actor.Gear.RAT:
+			actor.Gear.Rat.routine(self,Vector2(174,475),2.52,actor.ink,1.8-actor.victory,1,true)
+		if actor.look==actor.Gear.NATURAL:
+			actor.Gear.Natural.win(self,Vector2(165,475),3.0,actor.ink,1.8-actor.victory,1)
+		if actor.look==actor.Gear.POWER:
+			actor.Gear.Power.win(self,Vector2(165,475),3.0,actor.ink,1.8-actor.victory,1)
 		if actor.look==actor.Gear.OLD_SCHOOL:
 			actor.Gear.Old.routine(self,Vector2(166,475),3.0,actor.ink,1.8-actor.victory,1,true)
 		if actor.look==actor.Gear.INFLUENCER:

@@ -10,7 +10,7 @@ var previous := [0,0,0,0]
 const COLORS = [Color("35f5cf"),Color("ff596f"),Color("ffd358"),Color("9fb5ff")]
 const NAMES = ["MINT","CORAL","GOLD","IRIS"]
 const MAPS = ["ROOFTOPS","FACTORY","SKY HIGH","WAREHOUSE","VOLCANO"]
-const LOOKS = ["Classic","Gym Bro","Tren Goblin","SARM Goblin","Ego Lifter","Pre-Workout Addict","Influencer","Old School","Mohawk"]
+const LOOKS = ["Classic","Gym Bro","Tren Goblin","SARM Goblin","Ego Lifter","Pre-Workout Addict","Influencer","Old School","Powerlifter","The Natural","Gym Rat"]
 var hazards := true
 var terrain := preload("res://terrain.gd").new()
 var practice := true
@@ -336,6 +336,14 @@ func eliminate(fighter):
 			prop.linear_velocity = fighter.velocity*0.4+Vector2(prop.face*(80 if phone else -115),-230 if phone else -310)
 			prop.angular_velocity = (13 if phone else -8)*prop.face
 			add_child(prop)
+	elif fighter.look == Fighter.Gear.RAT:
+		preload("res://rat_pack.gd").new().setup(doll,fighter)
+	elif fighter.look == Fighter.Gear.NATURAL:
+		var halo := Fighter.Gear.Natural.new()
+		halo.position = fighter.neck_position()+Vector2.UP*8
+		halo.z_index = 2
+		halo.torso = doll.get_child(0)
+		doll.add_child(halo)
 	elif fighter.look == Fighter.Gear.EGO:
 		for i in 3:
 			var prop := Fighter.Gear.new()
@@ -345,7 +353,7 @@ func eliminate(fighter):
 			prop.linear_velocity = fighter.velocity*0.4+[Vector2(-145,-315),Vector2(105,-190),Vector2(210,-300)][i]
 			prop.angular_velocity = [-8,10,-16][i]
 			add_child(prop)
-	elif fighter.look and fighter.look!=Fighter.Gear.ADDICT:
+	elif fighter.look and fighter.look not in [Fighter.Gear.ADDICT,Fighter.Gear.POWER]:
 		var hat := preload("res://accessory.gd").new()
 		hat.style = fighter.look
 		hat.position = fighter.position-Vector2(0,65)
@@ -354,6 +362,12 @@ func eliminate(fighter):
 		hat.linear_velocity = fighter.velocity*0.4+Vector2(-150*fighter.facing,-310)
 		hat.angular_velocity = 9*fighter.facing
 		add_child(hat)
+
+func shaker_dropped(at: Vector2):
+	for p in players:
+		if p.look==Fighter.Gear.RAT and not p.dead:
+			p.rat.sniff = 0.72
+			p.rat.scent = 1.0 if at.x>=p.position.x else -1.0
 
 func summon(p,kind):
 	if p.dead or p.stun>0:

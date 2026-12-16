@@ -8,6 +8,8 @@ const EGO := 4
 const ADDICT := 5
 const INFLUENCER := 6
 const OLD_SCHOOL := 7
+const POWER := 8
+const Power = preload("res://powerlifter.gd")
 const Old = preload("res://old_school.gd")
 const Creator = preload("res://influencer.gd")
 var phone := false
@@ -52,7 +54,11 @@ enum Piece { CAP, PHONES, CHAIN }
 const CENTERS := [Vector2(-4,-11),Vector2(-6,-6),Vector2(0,18)]
 var piece := Piece.CAP
 var face := 1.0
-const RASTA_TAM := 9
+const NATURAL := 9
+const Natural = preload("res://natural.gd")
+const RAT := 10
+const Rat = preload("res://gym_rat.gd")
+const RASTA_TAM := 11
 
 func _init():
 	collision_layer = 0
@@ -183,7 +189,7 @@ static func draw_chain(c,s: float,motion: Vector2):
 
 static func paint(c,id):
 	var dark := Color("191529")
-	var red := Color("ff345e")
+
 	match id:
 		RASTA_TAM:
 			# Slouch the crown toward the back, leaving both eyes clear.
@@ -197,6 +203,3 @@ static func paint(c,id):
 			c.draw_line(Vector2(-13,-6),Vector2(11,-7),dark,5,true)
 			for x in range(-11,11,4):
 				c.draw_line(Vector2(x,-8),Vector2(x-1,-5),Color("454055"),1,true)
-		8:
-			for x in [-8,0,8]:
-				c.draw_colored_polygon(PackedVector2Array([Vector2(x-5,-7),Vector2(x-4,-22+abs(x)*0.45),Vector2(x+5,-7)]),red)
