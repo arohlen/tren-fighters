@@ -16,10 +16,42 @@ Factory's striped press warns with a red column. Sky High's cracked gold bridge 
 
 Run `tests/content.gd` like the rounds suite. Run `tests/preview.gd -- --maps` with graphics enabled for a contact sheet in `user://maps.png`.
 
+## Browser invites
+
+### Production deployment
+
+Cloudflare Workers Builds watches `main` on `arohlen/tren-fighters`. Preview builds are disabled. The repository root is the working directory. The build command is `bash server/ci.sh` and the deploy command is `npm --prefix server run deploy`. The build verifies the pinned Godot editor and web template, imports the project, runs five headless suites and exports the game. Update the download URLs, archive offsets and checksums together when upgrading Godot.
+
+Check the commit and build logs in Cloudflare under **Workers & Pages → tren-fighters → Deployments**. A failed build leaves the previous deployment live. Use the manual deploy command below only for recovery.
+
+[Play Tren Fighters](https://tren-fighters.tren-fighters.workers.dev/). To run the browser smoke test against this deployment, use `GAME_ORIGIN=https://tren-fighters.tren-fighters.workers.dev npm --prefix server test`. This creates a temporary public room.
+
+Open the web build in desktop Chrome. Choose **Create Online Room**, set the rules, then click **Create room** and **Copy invite link**. Guests open the link, choose their fighters and click **Join**. Each computer clicks **Ready**, then the host clicks **Start match**. Use **Esc → Main menu** to leave. Keep the host tab in front, since background tabs can slow or suspend the game. Closing the host ends the room.
+
+The browser uses WebRTC instead of LAN discovery. The Worker serves the game and exchanges connection details through a Durable Object. The host still runs the simulation. Share invites with trusted friends, since anyone with the link can attempt to join and direct connections can expose network addresses to peers. No TURN relay is enabled by default. Some network combinations will time out. Try another network if this happens.
+
+Build from the repository root with Node 24, Godot 4.8 and matching single-threaded web release templates. The build script defaults to macOS paths. Set GODOT to the editor executable and WEB_TEMPLATE to web_nothreads_release.zip on other systems.
+
+```sh
+npm ci --prefix server
+sh server/build.sh
+npm --prefix server run dev
+```
+
+Visit http://127.0.0.1:8793 in a browser. Local links only work on that computer. In another terminal, run `npm --prefix server test` with Chrome installed to verify two isolated browser sessions, invite copying, ready state, match start and host departure.
+
+For a public build, run `server/node_modules/.bin/wrangler login` once, then `npm --prefix server run deploy` after building. Use `npm --prefix server run deploy -- --dry-run` to check packaging first. Wrangler serves the static files and signaling endpoints together. The build compresses index.wasm into engine.gz and the Worker restores the WebAssembly response headers. Deploy only the generated assets and Worker, never the project directory.
+
+### Testing guest movement
+
+Run `DELAY_MS=50 npm --prefix server test` with the local server running. This adds 50 ms each way, varies delivery by −12 to +15 ms and skips every 23rd send when that packet is unreliable. The test samples the coral fighter from the guest canvas in lobby practice and a Rooftops match. It checks running, jumps, landing height, another jump from the platform, intentional drop-through and frame gaps. Repeat with 90 ms for a longer path. These tests run on one machine and cannot reproduce every browser or network.
+
+Run `"$GODOT" --headless --path . --script res://tests/latency.gd` for the deterministic movement test and repeat with `tests/landing.gd` for variable input delay, packet loss and platform collisions. The guest keeps 120 ticks of inputs and predicted states. When a host snapshot disagrees with that history, the guest restores the host’s movement state and replays pending inputs during physics processing. Visual smoothing affects the artwork only. Opponents follow a smoothed host clock with at most six ticks of extrapolation, limited by platform surfaces.
+
 ## LAN play
 
 1. Run the same project revision on each computer. Choose **Host LAN Game** or **Join LAN Game** from the main menu. Choose a name, color and one of nine looks for each local seat. Connect one controller per extra seat. Color conflicts use the next available color.
-2. All peers need the same gym roster build (TREN/4). One computer chooses the win target, round time, maps, hazards and weapon pool and clicks **Host LAN game**. Others choose the host from the list or enter the host's LAN IP and click **Join**. Use 127.0.0.1 for another process on the same machine.
+2. All peers need the same movement replay build (TREN/6). One computer chooses the win target, round time, maps, hazards and weapon pool and clicks **Host LAN game**. Others choose the host from the list or enter the host's LAN IP and click **Join**. Use 127.0.0.1 for another process on the same machine.
 3. Practice movement in the lobby. Click **Ready** once per computer, including the host. The host clicks **Start match** with two to four fighters. Late joiners spectate until the next round. The host presses Space for a rematch.
 4. **Esc** or controller **Start** opens the menu. Choose Leave LAN to return to a fresh local match. Leaving as host ends everyone's match and returns guests to the title with an explanation.
 

@@ -99,6 +99,7 @@ func sync_grip():
 			rotation += aim.x*(0.32+0.46*sin(shake_cycle()+0.6))
 		elif phase==Phase.POUR:
 			rotation = aim.angle()+PI/2+deviation
+	position += holder.visual_offset
 	queue_redraw()
 
 func syringe_pose() -> float:

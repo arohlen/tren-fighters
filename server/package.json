@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "cd .. && wrangler dev --port 8793",
+    "deploy": "cd .. && wrangler deploy",
+    "test": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0",
+    "wrangler": "4.175.0"
+  }
+}

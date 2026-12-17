@@ -28,6 +28,7 @@ func _ready():
 	add_child(overlay)
 	if launch_menu:
 		lan.main_menu()
+		lan.open_invite()
 	else:
 		start_match()
 

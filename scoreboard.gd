@@ -27,6 +27,8 @@ func _draw():
 		if game.number==1:
 			var hint := "    •    2–4   PLAYERS" if Input.get_connected_joypads().size()>=2 else ""
 			var mode := "LAN   •   ESC / START   MENU" if game.lan.online else "L   LAN    •    P   PRACTICE    •    ESC / START   MENU"+hint
+			if OS.has_feature("web"):
+				mode = ("ONLINE" if game.lan.online else "P   PRACTICE")+"    •    ESC / START   MENU"
 			label("%d PLAYERS    •    FIRST TO %d    •    %s" % [game.seats,game.target,mode],685,18,WHITE)
 		return
 	var final: bool = game.phase==game.Phase.FINISHED

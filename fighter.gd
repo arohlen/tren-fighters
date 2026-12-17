@@ -37,6 +37,12 @@ var used_wall := 0.0
 var extra := true
 var low := false
 var dropped: PhysicsBody2D
+var visual_offset := Vector2.ZERO
+# Godot's contact flags describe the most recent move_and_slide. After a
+# rewind the first step needs the contacts from the restored tick instead.
+var restored_contact := false
+var restored_floor := false
+var restored_support: PhysicsBody2D
 var collider := CollisionShape2D.new()
 var ink: Color
 var emote := preload("res://emotes/emote.gd").new()
@@ -307,6 +313,9 @@ func support() -> PhysicsBody2D:
 	return null
 
 func step(dt: float, axis: float, down: bool, jump: bool):
+	var ground := restored_floor if restored_contact else is_on_floor()
+	var base := restored_support if restored_contact else support()
+	restored_contact = false
 	tumble = move_toward(tumble,0,dt*2)
 	if dead:
 		return
@@ -328,8 +337,6 @@ func step(dt: float, axis: float, down: bool, jump: bool):
 		move_and_slide()
 		pose(dt)
 		return
-	var ground := is_on_floor()
-	var base := support()
 	if dropped and position.y > dropped.position.y + 14:
 		remove_collision_exception_with(dropped)
 		dropped = null
@@ -489,47 +496,47 @@ func grip_position() -> Vector2:
 func _draw():
 	if look==Gear.KING:
 		if victory>0:
-			Gear.King.routine(self,Vector2.ZERO,scale.x,ink,1.8-victory,facing,Gear.King.Act.KNIGHT)
+			Gear.King.routine(self,visual_offset,scale.x,ink,1.8-victory,facing,Gear.King.Act.KNIGHT)
 			return
 		if can_check_muscles():
 			if king.reaction in [Gear.King.Act.GUARD,Gear.King.Act.OFFER]:
-				Gear.King.routine(self,Vector2.ZERO,scale.x,ink,1.65-king.remaining,king.side,king.reaction)
+				Gear.King.routine(self,visual_offset,scale.x,ink,1.65-king.remaining,king.side,king.reaction)
 				return
 			if idle_seconds>=3 and idle_seconds<7.36:
-				Gear.King.routine(self,Vector2.ZERO,scale.x,ink,idle_seconds-3,facing,Gear.King.Act.DIG)
+				Gear.King.routine(self,visual_offset,scale.x,ink,idle_seconds-3,facing,Gear.King.Act.DIG)
 				return
 			if idle_seconds>=10 and idle_seconds<12.88:
-				Gear.King.routine(self,Vector2.ZERO,scale.x,ink,idle_seconds-10,facing,Gear.King.Act.COUNT)
+				Gear.King.routine(self,visual_offset,scale.x,ink,idle_seconds-10,facing,Gear.King.Act.COUNT)
 				return
 		if king.dust>0:
 			Gear.Power.powder(self,king.landing-position,1-king.dust/0.42,16)
 	if look==Gear.SKIP:
 		if victory>0:
-			Gear.Skip.routine(self,Vector2.ZERO,scale.x,ink,1.8-victory,facing,Gear.Skip.Pose.WIN)
+			Gear.Skip.routine(self,visual_offset,scale.x,ink,1.8-victory,facing,Gear.Skip.Pose.WIN)
 			return
 		if can_check_muscles():
 			if skipper.compare>0:
-				Gear.Skip.routine(self,Vector2.ZERO,scale.x,ink,1.65-skipper.compare,skipper.rival,Gear.Skip.Pose.COMPARE)
+				Gear.Skip.routine(self,visual_offset,scale.x,ink,1.65-skipper.compare,skipper.rival,Gear.Skip.Pose.COMPARE)
 				return
 			if idle_seconds>=3 and idle_seconds<6.12:
-				Gear.Skip.routine(self,Vector2.ZERO,scale.x,ink,idle_seconds-3,facing,Gear.Skip.Pose.CALVES)
+				Gear.Skip.routine(self,visual_offset,scale.x,ink,idle_seconds-3,facing,Gear.Skip.Pose.CALVES)
 				return
 			if idle_seconds>=8 and idle_seconds<10.9:
-				Gear.Skip.routine(self,Vector2.ZERO,scale.x,ink,idle_seconds-8,facing,Gear.Skip.Pose.CURLS)
+				Gear.Skip.routine(self,visual_offset,scale.x,ink,idle_seconds-8,facing,Gear.Skip.Pose.CURLS)
 				return
 	if look==Gear.CUT:
 		if victory>0:
-			Gear.Cut.routine(self,Vector2.ZERO,scale.x,ink,1.8-victory,facing,true)
+			Gear.Cut.routine(self,visual_offset,scale.x,ink,1.8-victory,facing,true)
 			return
 		if can_check_muscles() and cut.attention<=0:
 			var dream := idle_seconds>=8
 			var elapsed := idle_seconds-(8 if dream else 3)
 			if elapsed>=0 and elapsed<(3.4 if dream else 3.02):
-				Gear.Cut.routine(self,Vector2.ZERO,scale.x,ink,elapsed,facing,false,dream)
+				Gear.Cut.routine(self,visual_offset,scale.x,ink,elapsed,facing,false,dream)
 				return
 	if look==Gear.BULK:
 		if victory>0 or (can_check_muscles() and idle_seconds>=3 and idle_seconds<8.4):
-			Gear.Bulk.routine(self,Vector2.ZERO,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
+			Gear.Bulk.routine(self,visual_offset,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
 			return
 		if bulk.fry>0:
 			var u := 0.48-bulk.fry
@@ -538,24 +545,24 @@ func _draw():
 	var snack := look==Gear.RAT and can_check_muscles() and idle_seconds>=7.4 and idle_seconds<9.4
 	if look==Gear.RAT:
 		if victory>0 or (can_check_muscles() and idle_seconds>=3 and idle_seconds<5.85):
-			Gear.Rat.routine(self,Vector2.ZERO,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
+			Gear.Rat.routine(self,visual_offset,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
 			return
 		if not snack:
 			rat.trail(self)
 	if look==Gear.NATURAL:
 		if victory>0:
-			Gear.Natural.win(self,Vector2.ZERO,scale.x,ink,1.8-victory,facing)
+			Gear.Natural.win(self,visual_offset,scale.x,ink,1.8-victory,facing)
 			return
 		if can_check_muscles() and idle_seconds>=3 and idle_seconds<5.64:
 			Gear.Natural.frog(self,ink,idle_seconds-3,facing)
 			return
 	if look in [0,Gear.BRO] and (victory>0 or (can_check_muscles() and idle_seconds>=3 and idle_seconds<5.4)):
 		var pose_art = ClassicPose if look==0 else BroPose
-		pose_art.routine(self,Vector2.ZERO,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
+		pose_art.routine(self,visual_offset,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
 		return
 	if look==Gear.POWER:
 		if victory>0:
-			Gear.Power.win(self,Vector2.ZERO,scale.x,ink,1.8-victory,facing)
+			Gear.Power.win(self,visual_offset,scale.x,ink,1.8-victory,facing)
 			return
 		if can_idle_pose() and idle_seconds>=3:
 			Gear.Power.rest(self,idle_seconds-3,facing,ink)
@@ -568,33 +575,33 @@ func _draw():
 		if landing_time>0:
 			Gear.Power.powder(self,(landing_at-position)/scale.x,1-landing_time/0.37,19)
 	if look==Gear.OLD_SCHOOL and (victory>0 or (can_idle_pose() and idle_seconds>=3 and idle_seconds<5.68)):
-		Gear.Old.routine(self,Vector2.ZERO,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
+		Gear.Old.routine(self,visual_offset,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
 		return
 	if look==Gear.INFLUENCER and can_idle_pose() and idle_seconds>=7.5 and idle_seconds<8.4:
-		Gear.Creator.routine(self,Vector2.ZERO,scale.x,ink,idle_seconds-7.5,facing,false,true)
+		Gear.Creator.routine(self,visual_offset,scale.x,ink,idle_seconds-7.5,facing,false,true)
 		return
 	if look==Gear.INFLUENCER and (victory>0 or (can_idle_pose() and idle_seconds>=3 and idle_seconds<5.32)):
-		Gear.Creator.routine(self,Vector2.ZERO,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
+		Gear.Creator.routine(self,visual_offset,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
 		return
 	var addict := look==Gear.ADDICT
 	var strength: float = get_node("/root/Settings").shake if addict else 0.0
 	if addict and dust>0:
 		Gear.Addict.cloud(self,takeoff-position,1.0,1-dust/0.32)
 	if addict and (victory>0 or (can_idle_pose() and idle_seconds>=3 and idle_seconds<4.6)):
-		Gear.Addict.routine(self,Vector2.ZERO,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0,strength)
+		Gear.Addict.routine(self,visual_offset,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0,strength)
 		return
 	if look==Gear.EGO and victory>0:
-		Gear.Ego.pose(self,Vector2.ZERO,scale.x,ink,1.8-victory,facing)
+		Gear.Ego.pose(self,visual_offset,scale.x,ink,1.8-victory,facing)
 		return
 	if look==Gear.SARM and victory>0:
-		SarmArt.mirror(self,Vector2.ZERO,scale.x,ink,1.8-victory,facing)
+		SarmArt.mirror(self,visual_offset,scale.x,ink,1.8-victory,facing)
 		return
 	if visual_grounded():
-		draw_set_transform(Vector2.ZERO,0,Vector2(1,0.18))
+		draw_set_transform(visual_offset,0,Vector2(1,0.18))
 		draw_circle(Vector2.ZERO,23,Color(0,0,0,0.32))
-		draw_set_transform(Vector2.ZERO)
+		draw_set_transform(visual_offset)
 	# Keep antialiasing at display resolution on enlarged menu fighters.
-	draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+	draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	var hip := hip_position()
 	var neck := neck_position()
 	var dancing: bool = emote.action == emote.DANCE and visual_grounded() and absf(velocity.x)<15 and stun<=0 and anim==Strike.NONE and not low
@@ -678,9 +685,9 @@ func _draw():
 	if pressing and cos(yaw)<0:
 		item.paint_bar(self,neck,body)
 	if goblin:
-		draw_set_transform(neck.rotated(tumble),tumble,Vector2(facing,1)/scale.x)
+		draw_set_transform(visual_offset+neck.rotated(tumble),tumble,Vector2(facing,1)/scale.x)
 		Gear.GoblinArt.back(self,scale.x,body,goblin_time,stride,phase,(neck+Vector2(-14*facing,-8)).rotated(tumble),swell)
-		draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	var rise := clampf(-velocity.y/650,-1,1)
 	for side in [-1,1]:
 		var color := body.darkened(0.28) if side < 0 else body
@@ -775,9 +782,9 @@ func _draw():
 				if not item and punch<=0 and not dancing:
 					hand.x += side*5*idle
 					hand.y -= 9*pulse
-				draw_set_transform(Vector2.ZERO,tumble)
+				draw_set_transform(visual_offset,tumble)
 				Gear.Skip.arm(self,shoulder,joint,hand,color,pulse*0.52,skipper.bounce*6*sin(skipper.clock*32+side))
-				draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+				draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 			elif not goblin:
 				limb(neck,hand,-facing*6*(1-punch),color,elbow)
 				if look==Gear.RAT:
@@ -801,32 +808,32 @@ func _draw():
 					draw_line((hand+Vector2(k*1.6,-4))*scale.x,(hand+Vector2(k*1.6,-1))*scale.x,color.darkened(0.38),scale.x,true)
 	stroke(hip,(hip+neck)/2-Vector2(2*facing,0),neck,18 if rage>0 else 9,body,4.5)
 	if skip:
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 		Gear.Skip.chest(self,hip,neck,body,pulse*0.4)
 		if item:
 			Gear.Skip.carry(self,neck,body,yaw,reach if anim==Strike.PUNCH else 0.0,overswing)
-		draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	if look==Gear.CUT:
-		draw_set_transform(hip.rotated(tumble),tumble+hip.direction_to(neck).angle()+PI/2,Vector2(facing,1))
+		draw_set_transform(visual_offset+hip.rotated(tumble),tumble+hip.direction_to(neck).angle()+PI/2,Vector2(facing,1))
 		Gear.Cut.torso(self,body,hip.distance_to(neck),cut.sway*facing)
-		draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	if look==Gear.BULK:
 		var center := hip.lerp(neck,0.28)+Vector2(facing*4,0)+bulk.lag
-		draw_set_transform(center.rotated(tumble),tumble,Vector2(facing,1))
+		draw_set_transform(visual_offset+center.rotated(tumble),tumble,Vector2(facing,1))
 		Gear.Bulk.stomach(self,Vector2.ZERO,body,17,bulk.ripple*7*sin(bulk.ripple*27)+bulk.lag.y*0.24)
-		draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	if look==Gear.NATURAL:
-		draw_set_transform(neck.rotated(tumble),tumble,Vector2(facing,1))
+		draw_set_transform(visual_offset+neck.rotated(tumble),tumble,Vector2(facing,1))
 		Gear.Natural.chest(self,Vector2.ZERO,body)
-		draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	if look==Gear.POWER:
 		Gear.Power.Art.line(self,[hip*scale.x,neck*scale.x],body,15*scale.x)
 		draw_circle(hip.lerp(neck,0.64)*scale.x,9*scale.x,body,true,-1,true)
 		draw_circle((hip.lerp(neck,0.42)+Vector2(3.5*facing+belly_lag,belly))*scale.x,11*scale.x,body,true,-1,true)
 	if look==Gear.OLD_SCHOOL:
-		draw_set_transform((neck+Vector2(3*facing,5)).rotated(tumble),tumble,Vector2(facing,1))
+		draw_set_transform(visual_offset+(neck+Vector2(3*facing,5)).rotated(tumble),tumble,Vector2(facing,1))
 		Gear.Old.chest(self,Vector2.ZERO,body)
-		draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	if carrying and not skip and item.kind==item.Kind.RAGE:
 		var grip := grip_position().rotated(-tumble)
 		var relaxed := (neck+grip)*0.5+Vector2(-facing*3,1)
@@ -839,14 +846,14 @@ func _draw():
 	if pressing and cos(yaw)>=0:
 		item.paint_bar(self,neck,body)
 	if look == Gear.BRO:
-		draw_set_transform(neck.rotated(tumble),tumble,Vector2.ONE/scale.x)
+		draw_set_transform(visual_offset+neck.rotated(tumble),tumble,Vector2.ONE/scale.x)
 		Gear.draw_chain(self,scale.x,chain_motion.rotated(-tumble))
-		draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	if look==Gear.EGO:
 		var spine := hip.lerp(neck,0.5)-Vector2(2*facing,0)
-		draw_set_transform(hip.lerp(spine,0.34).rotated(tumble),tumble+clampf(hip.direction_to(spine).angle()+PI/2,-0.65,0.65),Vector2(facing,1)/scale.x)
+		draw_set_transform(visual_offset+hip.lerp(spine,0.34).rotated(tumble),tumble+clampf(hip.direction_to(spine).angle()+PI/2,-0.65,0.65),Vector2(facing,1)/scale.x)
 		Gear.Ego.belt(self,Vector2.ZERO,scale.x,cinch,clampf(flash*8,0,1))
-		draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
+		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	draw_circle(head*scale.x,(11.5 if classic_shape else 11.0)*scale.x,body,true,-1,true)
 	for x in [2,7]:
 		if goblin or addict or skip or look in [Gear.INFLUENCER,Gear.OLD_SCHOOL,Gear.POWER,Gear.NATURAL,Gear.RAT,Gear.BULK,Gear.CUT,Gear.KING]:
@@ -868,9 +875,9 @@ func _draw():
 		else:
 			draw_circle(eye,(3 if boost>0 else 1.85)*scale.x,Color.GREEN_YELLOW if boost>0 else Color.WHITE,true,-1,true)
 	if look in [Gear.BRO,Gear.SARM,Gear.EGO] and not spinning and boost<=0 and scream<=0 and crash<=0:
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(facing,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(facing,1))
 		Gear.expression(self,look,cinch if ego_idle else 0.0)
-	draw_set_transform(Vector2.ZERO,tumble)
+	draw_set_transform(visual_offset,tumble)
 	if scream>0 or crash>0:
 		draw_circle(head+Vector2(4*facing,5),6 if scream>0 else 3,Color("291430"))
 	if foam>0:
@@ -878,97 +885,97 @@ func _draw():
 			draw_circle(head+Vector2(sin(i*7)*9,i*2.1),3,Color("995333") if i%3 else Color("edc292"))
 	if look == Gear.BRO:
 		var side := (-1.0 if sin(yaw)>0 else 1.0) if spinning else facing
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(side,1)/scale.x)
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(side,1)/scale.x)
 		for part in [Gear.Piece.CAP,Gear.Piece.PHONES]:
 			Gear.draw_piece(self,part,scale.x)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look==Gear.KING:
 		var bow := sin(PI*king.remaining/1.15) if king.reaction==Gear.King.Act.BOW else 0.0
 		var side := king.side if king.stare>0 else facing
 		var disapprove := king.stare>0 and king.shake
 		var nod := 0.52*bow+(0.22*sin(king.time*19) if disapprove else -0.07)
 		var center := head+Vector2(side*bow*3,4*bow)
-		draw_set_transform(center.rotated(tumble),tumble+side*nod,Vector2(side,1))
+		draw_set_transform(visual_offset+center.rotated(tumble),tumble+side*nod,Vector2(side,1))
 		Gear.King.face(self,body,king.time,bow>0,disapprove)
 		var hat := head+Vector2(-side*24*bow,-13-8*bow)
 		if (not item and king.steady>0) or bow>0:
 			var catch_up := sin(PI*king.steady/0.42) if bow<=0 else smoothstep(0,0.46,bow)
 			if bow<=0:
 				hat.x -= side*4*catch_up
-			draw_set_transform(Vector2.ZERO,tumble)
+			draw_set_transform(visual_offset,tumble)
 			var grip := (neck+Vector2(-side*14,18)).lerp(hat+Vector2(-side*9,1).rotated(king.tilt-0.3*side*bow),catch_up)
 			Gear.Old.line(self,[neck,neck+Vector2(-side*21,5),grip],body,7)
-		draw_set_transform(hat.rotated(tumble),tumble+king.tilt-0.3*side*bow,Vector2(side,1))
+		draw_set_transform(visual_offset+hat.rotated(tumble),tumble+king.tilt-0.3*side*bow,Vector2(side,1))
 		Gear.King.crown(self)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif skip:
 		var side := -facing if skipper.check>0.38 and skipper.check<0.82 else facing
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(side,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(side,1))
 		Gear.Skip.face(self,body,skipper.clock,smoothstep(0,0.3,skipper.check),pulse)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look==Gear.CUT:
 		var side := cut.side if cut.attention>0 else facing
-		draw_set_transform(head.rotated(tumble),tumble+side*0.12,Vector2(side,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble+side*0.12,Vector2(side,1))
 		Gear.Cut.face(self,body,cut.time,smoothstep(0,0.28,cut.attention),0,cut.land*4*sin(cut.land*33))
 		if cut.running>0.85:
 			var u := fmod(cut.running,0.56)/0.56
 			Gear.Cut.drop(self,Vector2(-10-u*9,-4+u*12),1.8*sin(u*PI))
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look==Gear.BULK:
 		var side := bulk.gaze if bulk.hungry>0 else facing
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(side,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(side,1))
 		Gear.Bulk.face(self,body,bulk.cheeks,false,0,bulk.hungry/1.35,0,bulk.hair_lag)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look==Gear.RAT:
 		var side := rat.scent if rat.sniff>0.15 else facing
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(side,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(side,1))
 		Gear.Rat.face(self,body,rat.time,stride,rat.bounce,0,smoothstep(0,0.25,rat.sniff))
 		if snack:
-			draw_set_transform(Vector2.ZERO,0,Vector2(facing,1))
+			draw_set_transform(visual_offset,0,Vector2(facing,1))
 			Gear.Rat.tail(self,hip*Vector2(facing,1),-1,0,rat.time,0,0,idle_seconds-7.4)
-			draw_set_transform(Vector2.ZERO,0,Vector2(facing,1))
+			draw_set_transform(visual_offset,0,Vector2(facing,1))
 			Gear.Rat.crumbs(self,Vector2(11,-45),idle_seconds-8.6)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look==Gear.NATURAL:
 		var nervous := double_take>0.45
 		var side := -facing if double_take>0.86 else facing
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(side,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(side,1))
 		var spark := maxf(0,1-absf(fmod(age,3.8)-1.4)*7)
 		Gear.Natural.face(self,body,breeze,1 if nervous else 0.5,0 if nervous else 1,spark,age)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look==Gear.POWER:
 		var glance := smoothstep(0,0.24,dumbbell_glance)*(1-smoothstep(0.68,0.98,dumbbell_glance)) if item and item.kind==item.Kind.DUMBBELL else 0.0
 		var gaze := facing
 		if glance>0 and (grip_position().rotated(-tumble).x-head.x)*facing<0:
 			gaze *= -1 if glance>0.45 else 1
-		draw_set_transform(head.rotated(tumble),tumble+glance*gaze*0.32,Vector2(gaze,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble+glance*gaze*0.32,Vector2(gaze,1))
 		Gear.Power.face(self,Vector2.ZERO,body,(beard_sway*0.66+belly_lag)*facing+belly*0.35,smoothstep(0,0.4,strain),false,glance)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look==Gear.OLD_SCHOOL:
 		var side := (-1.0 if sin(yaw)>0 else 1.0) if spinning else facing
 		var glance := smoothstep(0,0.2,disapproval) if item else 0.0
-		draw_set_transform(head.rotated(tumble),tumble+side*glance*0.18,Vector2(side,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble+side*glance*0.18,Vector2(side,1))
 		Gear.Old.face(self,age,stride*(4+sin(phase)),air*3*sin(age*24)+stride*sin(phase),minf(1,squat/10),glance,boost>0)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look==Gear.INFLUENCER:
 		var side := (-1.0 if sin(yaw)>0 else 1.0) if spinning else facing
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(side,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(side,1))
 		var bounce := stride*sin(2*phase)-air*1.9+minf(1.3,squat*0.12)
 		Gear.Creator.face(self,body,1-smoothstep(0,0.42,jaw_relax),bounce,0,false,boost>0)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif addict:
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(facing,1)/scale.x)
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(facing,1)/scale.x)
 		Gear.Addict.face(self,Vector2.ZERO,scale.x,jitters,reach*1.6,fmod(jitters,1.14)<0.075,sneeze>0,boost>0)
 		if sneeze>0:
 			Gear.Addict.cloud(self,Vector2(8,6)*scale.x,scale.x,1-sneeze/0.36)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look==Gear.EGO:
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(facing,1)/scale.x)
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(facing,1)/scale.x)
 		Gear.Ego.band(self,scale.x,age)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look == Gear.SARM:
 		var side := (-1.0 if sin(yaw)>0 else 1.0) if spinning else facing
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(side,1)/scale.x)
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(side,1)/scale.x)
 		var bounce := 1.5*stride*sin(phase*2)-air*1.7+minf(1.5,squat*0.12)
 		var sway := side*hair_sway+stride*sin(phase)*0.8
 		Gear.draw_sarm(self,scale.x,false,music_time,bounce,sway,bud_time/0.38)
@@ -977,25 +984,25 @@ func _draw():
 		if bud_time>0:
 			var u := 1-bud_time/0.38
 			var loose := Vector2(-10*sin(PI*u),-5*sin(TAU*u))
-			draw_set_transform((head+Vector2(side*loose.x,loose.y)).rotated(tumble),tumble,Vector2(side,1)/scale.x)
+			draw_set_transform(visual_offset+(head+Vector2(side*loose.x,loose.y)).rotated(tumble),tumble,Vector2(side,1)/scale.x)
 		Gear.draw_sarm(self,scale.x,true)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif goblin:
-		draw_set_transform(head.rotated(tumble),tumble,Vector2(facing,1)/scale.x)
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(facing,1)/scale.x)
 		var flare := 1.0-smoothstep(0.04,0.24,wind) if anim!=Strike.NONE or attack!=Strike.NONE else 0.0
 		Gear.GoblinArt.face(self,body,scale.x,goblin_time,power,flare,victory,get_node("/root/Settings").flashes)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	elif look:
-		draw_set_transform(head.rotated(tumble),tumble,Vector2((-1 if sin(yaw)>0 else 1) if spinning else facing,1))
+		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2((-1 if sin(yaw)>0 else 1) if spinning else facing,1))
 		preload("res://accessory.gd").paint(self,look)
-		draw_set_transform(Vector2.ZERO,tumble)
+		draw_set_transform(visual_offset,tumble)
 	if flash > 0 and get_node("/root/Settings").flashes>0:
 		var center := neck-Vector2(signf(velocity.x)*12,-6)
 		for i in 9:
 			var ray := Vector2.RIGHT.rotated(i*TAU/9)
 			var edge := center+ray*(34-140*flash)
 			draw_line(edge,edge+ray*flash*(120 if i%2 else 75),Color(Color("fff3a2"),get_node("/root/Settings").flashes),3,true)
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform(visual_offset)
 	if flex>0:
 		for i in 6:
 			var shard := Vector2.from_angle(i*TAU/6.0)
