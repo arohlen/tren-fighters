@@ -33,11 +33,16 @@ func exercise(look: int, kind: int, side: int):
 	p.facing = side
 	await tick(a)
 	await tick(a)
-	p.idle_seconds = 3.25
+	p.idle_seconds = 4.25
+	var signature: bool = look in [p.Gear.GOBLIN,p.Gear.SARM,p.Gear.EGO]
+	if signature:
+		check(p.signature_time()>1,"character routine started")
 	check(p.can_idle_pose(),"idle eligibility")
 	var w = a.spawn_weapon(kind,p.position-Vector2(0,24))
 	await tick(a,0,16)
 	check(p.item==w and w.holder==p and not p.can_idle_pose(),"pickup interrupts idle")
+	if signature:
+		check(p.signature_time()<0,"prop gone on pickup frame")
 	for i in 12:
 		await tick(a,side)
 	check(p.velocity.x*side>0 and p.facing==side and p.stride>0,"running")
@@ -72,6 +77,31 @@ func exercise(look: int, kind: int, side: int):
 	check(p.dead and not p.visible and p.collision_layer==0 and not p.item,"elimination")
 	a.queue_free()
 	cases += 1
+
+func test_duet():
+	label = "earbud duet"
+	var a = STAGE.instantiate()
+	root.add_child(a)
+	a.set_physics_process(false)
+	var bro = a.players[0]
+	var kid = a.players[1]
+	bro.look = bro.Gear.BRO
+	kid.look = kid.Gear.SARM
+	bro.position = Vector2(340,630)
+	kid.position = Vector2(460,630)
+	await tick(a)
+	await tick(a)
+	kid.idle_seconds = 4.4
+	check(bro.nearby_beat()<0,"music still off")
+	kid.idle_seconds = 5.2
+	check(bro.nearby_beat()>0,"joins beat")
+	kid.position.x += 200
+	check(bro.nearby_beat()<0,"out of range")
+	kid.position.x -= 200
+	a.summon(kid,K.DUMBBELL)
+	check(bro.nearby_beat()<0,"pickup ends duet")
+	a.queue_free()
+	await physics_frame
 
 func test_replica():
 	var host = load("res://match.tscn").instantiate()
@@ -117,6 +147,7 @@ func run():
 		if failed==before:
 			print("PASS ",Arena.LOOKS[look]," all weapons, both directions")
 	await physics_frame
+	await test_duet()
 	await test_replica()
 	print(cases," weapon scenarios plus replica checks, ",failed," failures")
 	quit(int(failed>0 or cases!=Arena.LOOKS.size()*K.size()*2))

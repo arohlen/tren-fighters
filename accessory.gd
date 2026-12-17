@@ -120,7 +120,7 @@ static func expression(c,id: int,cinch := 0.0,glance := Vector2.ZERO,s := 1.0,bl
 	for x in [2,7]:
 		var eye := Vector2(x-shift,-1)+glance
 		if not blink:
-			var pupil := eye+Vector2(0.48-0.15*shift,0.28)
+			var pupil := eye+Vector2(0.48-0.15*shift+minf(0,glance.x)*0.1,0.28)
 			c.draw_circle(pupil*s,(0.89 if id==EGO else 1.15)*s,INK,true,-1,true)
 			c.draw_circle((pupil-Vector2(0.28,0.38))*s,0.36*s,Color.WHITE,true,-1,true)
 		var angle := (1.0 if x==2 else -1.0)*(0.94 if id==EGO else 0.46)
@@ -134,7 +134,8 @@ static func expression(c,id: int,cinch := 0.0,glance := Vector2.ZERO,s := 1.0,bl
 	elif id==BRO:
 		c.draw_arc(Vector2(4,2)*s,4*s,0.32,2.28,12,INK,1.5*s,true)
 	else:
-		c.draw_line(Vector2(3,5)*s,Vector2(7,4.4)*s,INK,1.55*s,true)
+		var turn := minf(0,glance.x)*0.8
+		c.draw_line(Vector2(3+turn,5)*s,Vector2(7+turn,4.4)*s,INK,1.55*s,true)
 
 static func draw_sarm(c,s: float,bud: bool,t := 0.0,bounce := 0.0,sway := 0.0,shock := 0.0):
 	const DARK := Color("191529")

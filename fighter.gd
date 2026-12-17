@@ -85,6 +85,21 @@ func can_idle_pose() -> bool:
 const ClassicPose = preload("res://classic_pose.gd")
 const BroPose = preload("res://bro_pose.gd")
 
+func signature_time() -> float:
+	if idle_seconds>=3 and idle_seconds<6 and can_check_muscles():
+		return idle_seconds-3
+	return -1.0
+
+func nearby_beat() -> float:
+	if not can_check_muscles() or not ("players" in get_parent()):
+		return -1
+	for other in get_parent().players:
+		if other.look==Gear.SARM and position.distance_squared_to(other.position)<180*180:
+			var t: float = other.signature_time()
+			if t>=1.88:
+				return t-1.88
+	return -1
+
 func can_check_muscles() -> bool:
 	return can_idle_pose() and (anim==Strike.NONE or wind>=0.24) and attack==Strike.NONE and boost<=0 and rage<=0
 
@@ -110,6 +125,8 @@ var landing_time := 0.0
 var landing_at := Vector2.ZERO
 
 func _physics_process(dt):
+	if look in [Gear.GOBLIN,Gear.SARM,Gear.EGO]:
+		idle_seconds = fmod(idle_seconds+dt,11.0) if can_check_muscles() else 0.0
 	if look==Gear.KING and not dead:
 		victory = maxf(0,victory-dt)
 		king.tick(self,dt)
@@ -556,6 +573,11 @@ func _draw():
 		if can_check_muscles() and idle_seconds>=3 and idle_seconds<5.64:
 			Gear.Natural.frog(self,ink,idle_seconds-3,facing)
 			return
+	if look==Gear.BRO:
+		var beat_time := nearby_beat()
+		if beat_time>=0:
+			BroPose.routine(self,visual_offset,scale.x,ink,beat_time,facing,false,true)
+			return
 	if look in [0,Gear.BRO] and (victory>0 or (can_check_muscles() and idle_seconds>=3 and idle_seconds<5.4)):
 		var pose_art = ClassicPose if look==0 else BroPose
 		pose_art.routine(self,visual_offset,scale.x,ink,1.8-victory if victory>0 else idle_seconds-3,facing,victory>0)
@@ -614,11 +636,18 @@ func _draw():
 	if stun>0:
 		ground = 0.0
 	var idle := ground*(1-stride)
-	var ego_idle := look==Gear.EGO and not item and not dancing and idle>0.85 and recovery<=0
+	var story := signature_time() if look in [Gear.GOBLIN,Gear.SARM,Gear.EGO] else -1.0
+	var reach_bud := smoothstep(0.25,0.55,story)*(1-smoothstep(1.75,2.0,story))
+	var loose_bud := SarmArt.bud_offset(story) if look==Gear.SARM else Vector2.ZERO
+	var show_arm := smoothstep(0,0.52,story)*(1-smoothstep(2.2,2.88,story))
+	var pop := Gear.Ego.pop_offset(story) if look==Gear.EGO else Vector2.ZERO
+	var ego_idle := look==Gear.EGO and (story>=0 or (not item and not dancing and idle>0.85 and recovery<=0))
 	var cinch := 0.0
 	if ego_idle:
 		var beat := fmod(age,4.2)
 		cinch = smoothstep(0.42,0.68,beat)*(1-smoothstep(0.83,1.05,beat))
+		if story>=0:
+			cinch = smoothstep(0,0.56,story)*(1-smoothstep(0.69,0.79,story))
 	var run := ground*stride
 	# Keep the visual weight shift independent of grip and collision positions.
 	var breath := sin(age*2.15)
@@ -656,12 +685,15 @@ func _draw():
 	if look==Gear.CUT:
 		neck += Vector2(3*facing,2)*ground
 		head += Vector2(5*facing,3+stride*1.8*sin(phase*2))*ground
-	var listening := look==Gear.SARM and not item and not dancing and stun<=0 and recovery<=0 and flex<=0 and idle>0.85
+	var listening := look==Gear.SARM and (story>=0 or (not item and not dancing and stun<=0 and recovery<=0 and flex<=0 and idle>0.85))
 	var tap := 0.0
 	if listening:
 		var beat := fmod(music_time,4.8)
 		tap = smoothstep(0.52,0.73,beat)*(1-smoothstep(0.99,1.22,beat))
 		head += Vector2(sin(music_time*6),1.25*sin(music_time*12))
+		if story>=0:
+			tap = 0
+			head += Vector2(-facing*reach_bud*3,SarmArt.bass(story)*5)
 	if goblin:
 		head += Vector2(facing*6,5.5)
 	var body := ink.lerp(Color("ff213c"),0.84) if rage>0 else ink
@@ -768,6 +800,14 @@ func _draw():
 		if goblin and victory>0:
 			hand = neck+Vector2(side*25,-20+inhale*2)
 			elbow = Vector2(side*14+facing*6,13)
+		if story>=0:
+			if goblin and side==facing:
+				hand = hand.lerp(neck+Vector2(facing*32,-17+24*smoothstep(1.49,2.05,story)),show_arm)
+			if listening and side==-1:
+				hand = hand.lerp(head+(loose_bud+Vector2(-11,7))*Vector2(facing,1),reach_bud)
+			if look==Gear.EGO and side==facing:
+				var catch := smoothstep(0.83,1.34,story)*(1-smoothstep(2.35,2.82,story))
+				hand = hand.lerp(hip+Vector2(facing*4,1)+Gear.Ego.pop_offset(maxf(1.34,story))*Vector2(facing,1),catch)
 		if side == -1 and item:
 			elbow = Vector2.ZERO
 		if rage>0:
@@ -797,8 +837,12 @@ func _draw():
 				var muscle_center := neck.lerp(hand,0.42)+Vector2(side*6,-3)
 				if victory>0:
 					muscle_center = neck+Vector2(side*28,1)
-				draw_line(neck*scale.x,muscle_center*scale.x,color,13*scale.x,true)
 				var radius := 8.5+swell*4.5
+				if story>=0 and side==facing:
+					muscle_center = muscle_center.lerp(neck+Vector2(facing*27,1),show_arm)
+					radius += Gear.GoblinArt.pump_size(story)
+					Gear.GoblinArt.leak(self,muscle_center,scale.x,facing,story)
+				draw_line(neck*scale.x,muscle_center*scale.x,color,13*scale.x,true)
 				draw_circle(muscle_center*scale.x,radius*scale.x,color,true,-1,true)
 				draw_line(muscle_center*scale.x,hand*scale.x,color,9*scale.x,true)
 				draw_arc(muscle_center*scale.x,(radius-1)*scale.x,0.35,2.4,12,color.darkened(0.32),1.2*scale.x,true)
@@ -851,10 +895,16 @@ func _draw():
 		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	if look==Gear.EGO:
 		var spine := hip.lerp(neck,0.5)-Vector2(2*facing,0)
-		draw_set_transform(visual_offset+hip.lerp(spine,0.34).rotated(tumble),tumble+clampf(hip.direction_to(spine).angle()+PI/2,-0.65,0.65),Vector2(facing,1)/scale.x)
-		Gear.Ego.belt(self,Vector2.ZERO,scale.x,cinch,clampf(flash*8,0,1))
+		var tilt := clampf(hip.direction_to(spine).angle()+PI/2,-0.65,0.65)
+		draw_set_transform(visual_offset+hip.lerp(spine,0.34).rotated(tumble),tumble+tilt,Vector2(facing,1)/scale.x)
+		Gear.Ego.belt(self,Vector2.ZERO,scale.x,cinch,clampf(flash*8,0,1),pop.rotated(-tilt*facing))
 		draw_set_transform(visual_offset,tumble,Vector2.ONE/scale.x)
 	draw_circle(head*scale.x,(11.5 if classic_shape else 11.0)*scale.x,body,true,-1,true)
+	var prop_gaze := Vector2.ZERO
+	if look==Gear.SARM:
+		prop_gaze = Vector2(-9,0.7)*reach_bud
+	elif look==Gear.EGO and pop.length()>1:
+		prop_gaze = Vector2(1.0,clampf((pop.y+16)*0.12,-1.7,1.7))*smoothstep(1,12,pop.length())
 	for x in [2,7]:
 		if goblin or addict or skip or look in [Gear.INFLUENCER,Gear.OLD_SCHOOL,Gear.POWER,Gear.NATURAL,Gear.RAT,Gear.BULK,Gear.CUT,Gear.KING]:
 			break
@@ -864,7 +914,7 @@ func _draw():
 			if cos(eye_angle)<0:
 				continue
 			eye_x = -9*sin(eye_angle)
-		var eye := (head+Vector2(eye_x,-1))*scale.x
+		var eye := (head+Vector2(eye_x,-1)+prop_gaze*Vector2(facing,1))*scale.x
 		if look==Gear.EGO and boost<=0:
 			if ego_idle:
 				eye.x -= facing*6*scale.x*smoothstep(0.94,1.11,cinch+0.12)
@@ -876,7 +926,7 @@ func _draw():
 			draw_circle(eye,(3 if boost>0 else 1.85)*scale.x,Color.GREEN_YELLOW if boost>0 else Color.WHITE,true,-1,true)
 	if look in [Gear.BRO,Gear.SARM,Gear.EGO] and not spinning and boost<=0 and scream<=0 and crash<=0:
 		draw_set_transform(visual_offset+head.rotated(tumble),tumble,Vector2(facing,1))
-		Gear.expression(self,look,cinch if ego_idle else 0.0)
+		Gear.expression(self,look,cinch if ego_idle else 0.0,prop_gaze)
 	draw_set_transform(visual_offset,tumble)
 	if scream>0 or crash>0:
 		draw_circle(head+Vector2(4*facing,5),6 if scream>0 else 3,Color("291430"))
@@ -979,8 +1029,11 @@ func _draw():
 		var bounce := 1.5*stride*sin(phase*2)-air*1.7+minf(1.5,squat*0.12)
 		var sway := side*hair_sway+stride*sin(phase)*0.8
 		Gear.draw_sarm(self,scale.x,false,music_time,bounce,sway,bud_time/0.38)
-		if listening:
+		if listening and story<0:
 			SarmArt.notes(self,scale.x,music_time)
+		elif listening:
+			SarmArt.battery(self,scale.x,story)
+			draw_set_transform(visual_offset+(head+Vector2(side*loose_bud.x,loose_bud.y)).rotated(tumble),tumble,Vector2(side,1)/scale.x)
 		if bud_time>0:
 			var u := 1-bud_time/0.38
 			var loose := Vector2(-10*sin(PI*u),-5*sin(TAU*u))

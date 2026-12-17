@@ -21,7 +21,12 @@ static func band(c,s: float,t: float):
 	for x in [-5,0,5]:
 		c.draw_line(Vector2(x,-6)*s,Vector2(x+2,-9)*s,Color.WHITE,1.8*s,true)
 
-static func belt(c,p: Vector2,s: float,pull := 0.0,open := 0.0):
+static func pop_offset(t: float) -> Vector2:
+	var u := clampf((t-0.7)/0.64,0,1)
+	var pull := smoothstep(1.84,2.34,t)
+	return Vector2(26*u+9*sin(PI*u),-8*u-26*sin(PI*u))*(1-pull)
+
+static func belt(c,p: Vector2,s: float,pull := 0.0,open := 0.0,pop := Vector2.ZERO):
 	var half := 8.5-pull*1.6
 	c.draw_rect(Rect2(p-Vector2(half,6)*s,Vector2(half*2,12)*s),DARK)
 	c.draw_rect(Rect2(p-Vector2(half-1,4.5)*s,Vector2(half*2-2,9)*s),Color("8e3932"))
@@ -29,7 +34,10 @@ static func belt(c,p: Vector2,s: float,pull := 0.0,open := 0.0):
 		c.draw_line(p+Vector2(-half+2,y)*s,p+Vector2(half-2,y)*s,Color("d87c48"),s,true)
 	for x in [-6,-3]:
 		c.draw_circle(p+Vector2(x+pull*3,0)*s,1.2*s,DARK,true,-1,true)
-	buckle(c,p+Vector2(3+open*6,open*3)*s,s)
+	if pop.length()>2:
+		c.draw_circle(p+Vector2.RIGHT*3*s,2*s,DARK,true,-1,true)
+		c.draw_line(p+Vector2(4,0)*s,p+Vector2(9,-2)*s,GOLD,1.6*s,true)
+	buckle(c,p+(Vector2(3+open*6,open*3)+pop)*s,s)
 
 static func buckle(c,buckle: Vector2,s: float):
 	c.draw_circle(buckle,6*s,DARK,true,-1,true)

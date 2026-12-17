@@ -35,6 +35,18 @@ These eight principles use [Adobe’s illustrated animation examples](https://ww
 
 Build an unmistakable stick fighter with the same body scale and collision rules as Classic. Use matte player colour, clear values, deliberate edges and small highlights that hold up in the locker room. Give the fighter a readable stance, one characteristic idle or more if justified, an interruptible reaction, a victory and a clean knockout. Preserve grip origins, projectile paths, damage and pickup rules. Check remote animation as well as local play.
 
+## Idle personality
+
+Distinguish a repeating gesture such as breathing from a routine with a payoff and a reaction triggered by a nearby fighter. Keep Classic's stretch simple. The three early fighters who relied on gestures now use the same three-second lead-in as the later roster.
+
+| Fighter | Anticipation | Payoff and follow through |
+| --- | --- | --- |
+| Tren Goblin | Raises one fist and pumps up that arm | Air escapes in three wisps and the fist sags before the arm recovers. |
+| SARM Goblin | Notices a red battery and inspects his earbud | A vigorous shake restores three bars. Nearby Gym Bro nods to the same three beats. |
+| Ego Lifter | Cinches his belt too hard | The gold buckle flies up. He catches it and presses it back onto the strap. |
+
+These are cosmetic poses. Movement, combat, victory or a pickup must immediately clear them. The duet borrows the listener's clock without changing either fighter's aim or playing global audio.
+
 ## Repeatable checks
 
 Run from the project root using Godot 4.8.

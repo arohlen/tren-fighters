@@ -3,6 +3,27 @@ extends RefCounted
 const Gear = preload("res://accessory.gd")
 const DARK := Color("191529")
 
+static func bass(t: float) -> float:
+	var beat := clampf((t-1.88)/1.02,0,1)
+	return pow(sin(beat*PI*3),4)
+
+static func bud_offset(t: float) -> Vector2:
+	var out := smoothstep(0.55,0.83,t)*(1-smoothstep(1.48,1.76,t))
+	return Vector2(-16,3+sin(t*39)*4)*out
+
+static func battery(c,s: float,t: float):
+	if t>=2.2:
+		notes(c,s,t-2.2)
+	if t<0.08 or t>2.2:
+		return
+	var p := Vector2(-23,-21)*s
+	var charged := t>1.82
+	c.draw_rect(Rect2(p+Vector2(8,-2)*s,Vector2(3,4)*s),DARK)
+	c.draw_rect(Rect2(p-Vector2(9,5)*s,Vector2(18,10)*s),DARK)
+	c.draw_rect(Rect2(p-Vector2(8,4)*s,Vector2(16,8)*s),Color.WHITE,false,s)
+	for i in (3 if charged else 1):
+		c.draw_rect(Rect2(p+Vector2(-6+i*4.5,-2.5)*s,Vector2(3.5,5)*s),Color("70ff90") if charged else Color("ff364c"))
+
 static func notes(c,s: float,t: float):
 	for i in 2:
 		var u := fmod(t+0.38*i,2.4)

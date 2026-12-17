@@ -3,6 +3,22 @@ extends RefCounted
 const DARK := Color("260e28")
 const RED := Color("f52c48")
 
+static func pump_size(t: float) -> float:
+	return 8*smoothstep(0.48,1.29,t)-11*smoothstep(1.49,1.97,t)+3*smoothstep(2.31,2.82,t)
+
+static func leak(c,center: Vector2,s: float,dir: float,t: float):
+	if t<1.46 or t>2.27:
+		return
+	for i in 3:
+		var u := clampf((t-1.46-0.09*i)/0.58,0,1)
+		if u<=0 or u>=1:
+			continue
+		var p := center+Vector2(dir*(12+u*18),-4-u*14+i*4)
+		var steam := Color("ddfaff")
+		steam.a = sin(PI*u)
+		c.draw_line(p*s,(p+Vector2(dir*7,-4))*s,steam,1.9*s,true)
+		c.draw_circle((p+Vector2(dir*8,-5))*s,3*u*s,steam,true,-1,true)
+
 static func flex_portrait(c,actor):
 	const Art = preload("res://old_school.gd")
 	var origin := Vector2(165,475)
