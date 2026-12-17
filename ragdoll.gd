@@ -10,6 +10,7 @@ func build(fighter):
 	var hip := Vector2(0,-27)
 	var shoulder := Vector2(0,-48)
 	var torso := segment(hip,shoulder,5,c,fighter.velocity)
+	var skipper: bool = fighter.look==fighter.Gear.SKIP
 	if fighter.look == fighter.Gear.ADDICT:
 		var twitch := torso.create_tween()
 		for i in 6:
@@ -38,14 +39,24 @@ func build(fighter):
 	for s in [-1,1]:
 		var color := c.darkened(0.25) if s<0 else c
 		for start in [hip,shoulder]:
+			if skipper and start==hip:
+				continue
 			var mid: Vector2 = start + Vector2(10*s,11)
 			var tip := mid+Vector2(4*s,12)
 			var upper := segment(start,mid,3.6,color,fighter.velocity)
+			if skipper:
+				upper.get_node("Limb").width = 18
 			if goblin and start == shoulder:
 				deflate(upper,19.0)
 			var lower := segment(mid,tip,3.6,color,fighter.velocity+Vector2(s*120,-90))
+			if skipper:
+				lower.get_node("Limb").width = 11
 			pin(torso,upper,start)
 			pin(upper,lower,mid)
+	if skipper:
+		for part in get_children():
+			if part is RigidBody2D:
+				part.linear_velocity.x += 145*fighter.facing
 	if fighter.look == fighter.Gear.POWER:
 		fighter.Gear.Power.new().setup(self,fighter,torso)
 

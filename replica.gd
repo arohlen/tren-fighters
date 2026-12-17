@@ -139,6 +139,8 @@ func apply(game,state,active,id):
 		else:
 			if obj.kind==obj.Kind.SHAKER and obj.holder and row[4]<0:
 				arena.shaker_dropped(row[2])
+			if obj.kind==obj.Kind.NUGGET and row[4]>=0 and obj.holder!=arena.players[row[4]]:
+				arena.nugget_taken(arena.players[row[4]])
 			obj.holder = null if row[4]<0 else arena.players[row[4]]
 			obj.aim = row[5]
 			obj.phase = row[6]

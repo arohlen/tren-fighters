@@ -41,10 +41,26 @@ func _draw():
 			art.routine(self,Vector2(165,475),3.0,actor.ink,1.8-actor.victory,1,true)
 		if actor.look==actor.Gear.GOBLIN:
 			actor.Gear.GoblinArt.flex_portrait(self,actor)
+		if actor.look==actor.Gear.KING:
+			actor.Gear.King.routine(self,Vector2(145,475),3.0,actor.ink,1.8-actor.victory,1,actor.Gear.King.Act.KNIGHT)
+		if actor.look==actor.Gear.SKIP:
+			actor.Gear.Skip.routine(self,Vector2(144,475),3.0,actor.ink,1.8-actor.victory,1,actor.Gear.Skip.Pose.WIN)
+		if actor.look==actor.Gear.CUT:
+			actor.Gear.Cut.routine(self,Vector2(165,475),3.0,actor.ink,1.8-actor.victory,1,true)
+		if actor.look==actor.Gear.BULK:
+			actor.Gear.Bulk.routine(self,Vector2(168,475),3.0,actor.ink,1.8-actor.victory,1,true)
 		if actor.look==actor.Gear.RAT:
 			actor.Gear.Rat.routine(self,Vector2(174,475),2.52,actor.ink,1.8-actor.victory,1,true)
 		if actor.look==actor.Gear.NATURAL:
 			actor.Gear.Natural.win(self,Vector2(165,475),3.0,actor.ink,1.8-actor.victory,1)
+			for spectator in stage.players:
+				if spectator.look==actor.Gear.KING:
+					draw_set_transform(Vector2(1090,374),0,Vector2(-3,3))
+					actor.Gear.King.face(self,spectator.ink,actor.victory,true)
+					draw_set_transform(Vector2(1090,335),0,Vector2(-3,3))
+					actor.Gear.King.crown(self)
+					draw_set_transform(Vector2.ZERO)
+					break
 		if actor.look==actor.Gear.POWER:
 			actor.Gear.Power.win(self,Vector2(165,475),3.0,actor.ink,1.8-actor.victory,1)
 		if actor.look==actor.Gear.OLD_SCHOOL:
@@ -55,6 +71,13 @@ func _draw():
 			actor.Gear.Addict.routine(self,Vector2(165,475),3.0,actor.ink,1.8-actor.victory,1,true,get_node("/root/Settings").shake)
 		if actor.look==actor.Gear.EGO:
 			actor.Gear.Ego.pose(self,Vector2(157,475),3.0,actor.ink,1.8-actor.victory,1)
+			for spectator in stage.players:
+				if spectator.look==actor.Gear.SKIP:
+					var flinch := smoothstep(0.3,0.52,1.8-actor.victory)*smoothstep(0.4,0.7,actor.victory)
+					draw_set_transform(Vector2(1100+flinch*14,357),-flinch*0.25,Vector2(-3,3))
+					actor.Gear.Skip.face(self,spectator.ink,1.8-actor.victory,flinch)
+					draw_set_transform(Vector2.ZERO)
+					break
 		if actor.look==actor.Gear.SARM:
 			actor.SarmArt.mirror(self,Vector2(169,475),3.25,actor.ink,1.8-actor.victory,1)
 	var height: int = 188+game.seats*50

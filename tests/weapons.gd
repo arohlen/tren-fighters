@@ -279,6 +279,21 @@ func run():
 	check(is_equal_approx(a.velocity.x,-648),"boosted movement speed")
 	a.step(DT,0,false,true)
 	check(is_equal_approx(a.velocity.y,-800*sqrt(1.3)),"boosted jump height")
+	for kind in K.values():
+		await reset()
+		var held = equip(kind)
+		var unchanged := true
+		for side in [-1,1]:
+			a.facing = side
+			held.aim = Vector2(side,0)
+			a.look = 0
+			held.sync_grip()
+			var original: Transform2D = held.global_transform
+			a.look = a.Gear.SKIP
+			var offset: Vector2 = a.carry_art_offset()
+			held.sync_grip()
+			unchanged = unchanged and held.global_transform.is_equal_approx(original) and offset.is_finite() and offset.x*side>=0
+		check(unchanged,"Skipper preserves both gameplay grips for "+K.keys()[kind])
 	arena.queue_free()
 	await create_timer(0.25).timeout
 	quit(int(failures>0))

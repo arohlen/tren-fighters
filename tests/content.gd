@@ -163,4 +163,100 @@ func run():
 	for tick in 60:
 		rat.rat.tick(rat,1.0/120)
 	check(rat.rat.sway<0,"tail settles after reversal")
+	var bulk = stage.players[2]
+	bulk.look = bulk.Gear.BULK
+	bulk.position = Vector2(510,630)
+	check(stage.LOOKS[bulk.look]=="The Bulk" and bulk.collider.shape.size==Vector2(26,64),"Bulk keeps standard hitbox")
+	rat.position = Vector2(300,630)
+	stage.summon(rat,stage.K.NUGGET)
+	check(bulk.bulk.hungry>0 and bulk.bulk.gaze<0,"Bulk reacts to another player's nugget")
+	bulk.velocity.x = 360
+	for tick in 45:
+		bulk.bulk.tick(bulk,1.0/120)
+	check(bulk.bulk.lag.x<0,"belly trails a run")
+	bulk.velocity = Vector2.ZERO
+	for tick in 180:
+		bulk.bulk.tick(bulk,1.0/120)
+	check(bulk.bulk.lag.length()<0.1,"belly settles after stopping")
+	var cut = stage.players[3]
+	cut.look = cut.Gear.CUT
+	cut.position = Vector2(620,630)
+	cut.facing = 1
+	bulk.step(1.0/120,0,false,false)
+	bulk.idle_seconds = 4.5
+	cut.cut.tick(cut,0.01)
+	check(cut.cut.attention>0 and cut.cut.side==-1 and cut.facing==1,"Cutting Phase looks at The Bulk without turning aim")
+	cut.position.x = 960
+	cut.cut.tick(cut,1.0)
+	check(cut.cut.attention==0,"distant burger does not attract Cutting Phase")
+	stage.summon(bulk,stage.K.NUGGET)
+	check(cut.cut.attention>1 and cut.cut.side==-1,"Cutting Phase spots a nugget pickup")
+	check(cut.collider.shape.size==Vector2(26,64),"Cutting Phase keeps standard hitbox")
+	stage.eliminate(bulk)
+	var spill = stage.get_child(-1).get_child(-1)
+	await create_timer(1.45).timeout
+	check(spill.count==6,"food spills before the final nugget")
+	await create_timer(0.65).timeout
+	check(spill.count==7,"one delayed nugget follows the spill")
+	stage.eliminate(cut)
+	const Ghost = preload("res://cut_ghost.gd")
+	var ghost = stage.get_child(-1).get_children().filter(func(node): return node is Ghost)[0]
+	await create_timer(0.85).timeout
+	check(ghost.age>0,"ghost rises after landing")
+	await create_timer(2.6).timeout
+	check(not is_instance_valid(ghost),"ghost leaves after the burger")
+	game.replace_stage(false,0)
+	var gym = game.arena
+	gym.set_physics_process(false)
+	var skipper = gym.players[0]
+	var rival = gym.players[1]
+	skipper.look = skipper.Gear.SKIP
+	skipper.position = Vector2(220,630)
+	skipper.facing = -1
+	rival.look = rival.Gear.CUT
+	rival.position = Vector2(350,630)
+	await physics_frame
+	skipper.step(0.01,0,false,false)
+	skipper._physics_process(0.01)
+	check(skipper.skipper.compare>0 and skipper.skipper.rival==1 and skipper.facing==-1,"arm comparison leaves aim alone")
+	skipper.step(0.01,1,false,false)
+	skipper._physics_process(0.01)
+	check(skipper.skipper.compare==0 and skipper.collider.shape.size==Vector2(26,64),"Skipper can interrupt pose with standard hitbox")
+	gym.summon(skipper,gym.K.BARBELL)
+	skipper._physics_process(0.01)
+	check(skipper.skipper.check>0,"barbell prompts a nervous glance")
+	skipper.item.release(1)
+	gym.eliminate(skipper)
+	var legs = gym.get_child(-1).get_child(-1)
+	await create_timer(0.8).timeout
+	check(legs.position.x*legs.side>10 and legs.side==-skipper.facing and legs.collision_layer==0,"separated legs walk away without hitting fighters")
+	await create_timer(1.25).timeout
+	check(not is_instance_valid(legs),"separated legs disappear after collapse")
+	var king = gym.players[2]
+	king.look = king.Gear.KING
+	king.position = Vector2(300,630)
+	king.facing = -1
+	rival.position = Vector2(420,630)
+	gym.players[3].position = Vector2(970,630)
+	await physics_frame
+	king.step(0.01,0,false,false)
+	king._physics_process(0.01)
+	check(king.king.reaction==king.Gear.King.Act.OFFER and king.facing==-1,"scoop offer leaves aim alone")
+	king.king.cooldown = 0
+	king.king.remaining = 0
+	rival.look = rival.Gear.RAT
+	king._physics_process(0.01)
+	check(king.king.reaction==king.Gear.King.Act.GUARD,"King guards crown from Gym Rat")
+	king.king.remaining = 0
+	gym.summon(rival,gym.K.SHAKER)
+	king._physics_process(0.01)
+	check(king.king.stare>0 and king.king.side==1,"King spots a shaker")
+	gym.summon(king,gym.K.NUGGET)
+	check(king.king.reaction==king.Gear.King.Act.BOW and king.collider.shape.size==Vector2(26,64),"nugget bow preserves hitbox")
+	gym.eliminate(king)
+	var heir = gym.get_child(-1).get_child(-1)
+	await create_timer(1.6).timeout
+	check(heir.landed and heir.age>1.14,"chick inherits the crown")
+	await create_timer(1.65).timeout
+	check(not is_instance_valid(heir),"chick exits after succession")
 	quit(int(failed))

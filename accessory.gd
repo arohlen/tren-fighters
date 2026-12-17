@@ -58,7 +58,15 @@ const NATURAL := 9
 const Natural = preload("res://natural.gd")
 const RAT := 10
 const Rat = preload("res://gym_rat.gd")
-const RASTA_TAM := 11
+const BULK := 11
+const Bulk = preload("res://bulk.gd")
+const CUT := 12
+const Cut = preload("res://cutting.gd")
+const SKIP := 13
+const Skip = preload("res://skipper.gd")
+const KING := 14
+const King = preload("res://protein_king.gd")
+const RASTA_TAM := 15
 
 func _init():
 	collision_layer = 0

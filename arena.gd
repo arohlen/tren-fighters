@@ -10,7 +10,7 @@ var previous := [0,0,0,0]
 const COLORS = [Color("35f5cf"),Color("ff596f"),Color("ffd358"),Color("9fb5ff")]
 const NAMES = ["MINT","CORAL","GOLD","IRIS"]
 const MAPS = ["ROOFTOPS","FACTORY","SKY HIGH","WAREHOUSE","VOLCANO"]
-const LOOKS = ["Classic","Gym Bro","Tren Goblin","SARM Goblin","Ego Lifter","Pre-Workout Addict","Influencer","Old School","Powerlifter","The Natural","Gym Rat"]
+const LOOKS = ["Classic","Gym Bro","Tren Goblin","SARM Goblin","Ego Lifter","Pre-Workout Addict","Influencer","Old School","Powerlifter","The Natural","Gym Rat","The Bulk","Cutting Phase","Leg Day Skipper","Protein King"]
 var hazards := true
 var terrain := preload("res://terrain.gd").new()
 var practice := true
@@ -101,6 +101,8 @@ func _ready():
 	terrain.sync()
 	for i in seats:
 		var fighter := Fighter.new()
+		fighter.burped.connect(sfx.play_local.bind(&"burp",-5.0))
+		fighter.stomach_growled.connect(sfx.play_local.bind(&"growl",-3.0))
 		fighter.position = spawns[i]-Vector2(0,10 if practice else 0)
 		fighter.facing = 1 if fighter.position.x<640 else -1
 		fighter.ink = COLORS[i]
@@ -336,6 +338,14 @@ func eliminate(fighter):
 			prop.linear_velocity = fighter.velocity*0.4+Vector2(prop.face*(80 if phone else -115),-230 if phone else -310)
 			prop.angular_velocity = (13 if phone else -8)*prop.face
 			add_child(prop)
+	elif fighter.look == Fighter.Gear.KING:
+		preload("res://succession.gd").new().setup(doll,fighter)
+	elif fighter.look == Fighter.Gear.SKIP:
+		preload("res://skipper_legs.gd").new().setup(doll,fighter)
+	elif fighter.look == Fighter.Gear.CUT:
+		preload("res://cut_ghost.gd").new().setup(doll,fighter)
+	elif fighter.look == Fighter.Gear.BULK:
+		preload("res://bulk_spill.gd").new().setup(doll,fighter)
 	elif fighter.look == Fighter.Gear.RAT:
 		preload("res://rat_pack.gd").new().setup(doll,fighter)
 	elif fighter.look == Fighter.Gear.NATURAL:
@@ -362,6 +372,17 @@ func eliminate(fighter):
 		hat.linear_velocity = fighter.velocity*0.4+Vector2(-150*fighter.facing,-310)
 		hat.angular_velocity = 9*fighter.facing
 		add_child(hat)
+
+func nugget_taken(holder):
+	if holder.look==Fighter.Gear.KING:
+		holder.king.reaction = Fighter.Gear.King.Act.BOW
+		holder.king.remaining = 1.15
+	for p in players:
+		if p.look==Fighter.Gear.CUT and not p.dead:
+			p.cut.notice(p.facing if holder==p else (1.0 if holder.position.x>=p.position.x else -1.0),1.35)
+		if p.look==Fighter.Gear.BULK and not p.dead:
+			p.bulk.hungry = 1.35
+			p.bulk.gaze = p.facing if holder==p else (1.0 if holder.position.x>=p.position.x else -1.0)
 
 func shaker_dropped(at: Vector2):
 	for p in players:

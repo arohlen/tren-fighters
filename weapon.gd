@@ -71,6 +71,8 @@ func take(fighter) -> bool:
 	idle = 0
 	show_expiry(false)
 	holder.item = self
+	if kind==Kind.NUGGET:
+		get_parent().nugget_taken(holder)
 	get_parent().sfx.play(&"pickup",-3.0)
 	sync_grip()
 	return true
@@ -185,7 +187,8 @@ func paint_bar(p,neck: Vector2,body: Color):
 		var shoulder: Vector2 = neck+axis*side*4+Vector2.DOWN*5
 		var elbow: Vector2 = hand+Vector2.DOWN*10
 		var color := body.darkened(0.24) if side==far else body
-		p.stroke(shoulder,elbow,hand,7,color,4)
+		if p.look!=p.Gear.SKIP:
+			p.stroke(shoulder,elbow,hand,7,color,4)
 	p.draw_line(center-axis*61,center+axis*61,INK,7,true)
 	p.draw_line(center-axis*61,center+axis*61,BRIGHT,4,true)
 	for side in [far,-far]:
@@ -413,7 +416,7 @@ func _draw():
 	if holder and kind!=Kind.SHAKER and not holder.carry_art_offset().is_zero_approx():
 		var offset: Vector2 = holder.carry_art_offset()
 		var edge := 14 if kind==Kind.PLATE else 9
-		offset += Vector2(-holder.facing*edge,3)
+		offset += holder.Gear.Skip.grip_edge(holder) if holder.look==holder.Gear.SKIP else Vector2(-holder.facing*edge,3)
 		draw_set_transform(offset.rotated(holder.tumble-rotation),holder.tumble-rotation)
 		draw_circle(Vector2.ZERO,5,INK,true,-1,true)
 		draw_circle(Vector2.ZERO,4,holder.ink,true,-1,true)
@@ -500,12 +503,13 @@ func draw_item():
 				if holder.look==holder.Gear.POWER:
 					holder.Gear.Power.wrist_wrap(self,Vector2(-7,3),Vector2(-17,5),Vector2(-4,7))
 				else:
-					draw_circle(Vector2(-7,3),4.5,holder.ink,true,-1,true)
+					var grip_side: float = holder.facing if holder.look==holder.Gear.SKIP else 1.0
+					draw_circle(Vector2(-7*grip_side,3),4.5,holder.ink,true,-1,true)
 			if phase==Phase.CHARGE:
 				draw_arc(Vector2.ZERO,24,-PI/2,-PI/2+TAU*minf(1,timer),36,Color("ffb563") if timer<1 else Color.YELLOW,2,true)
 		Kind.PRE:
 			preload("res://pre_tub.gd").draw(self,origin,22.0,phase==Phase.CONSUME)
-			if holder and holder.look!=holder.Gear.GOBLIN:
+			if holder and holder.look not in [holder.Gear.GOBLIN,holder.Gear.SKIP]:
 				var hand := origin+Vector2(-10*holder.facing,7)
 				draw_circle(hand,4.7,INK,true,-1,true)
 				draw_circle(hand,3.8,holder.ink,true,-1,true)

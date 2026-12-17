@@ -8,6 +8,8 @@ const CALLS = {&"lightweight":preload("res://lightweight.wav"),&"rep":preload("r
 # Each layer is [delay ms, length ms, start Hz, end Hz, tone gain,
 # filtered noise gain, noise smoothing coefficient, attack ms].
 const LAYERS := {
+	&"growl": [[0,210,126,56,.48,.32,.045,28],[105,280,84,48,.5,.34,.036,16],[205,150,149,91,.24,.21,.08,12]],
+	&"burp": [[0,84,86,154,.4,.18,.08,9],[54,185,151,64,.55,.31,.06,13],[71,152,299,128,.18,.12,.09,9]],
 	&"deflate": [[110,850,1050,155,.38,.12,.43,18],[360,560,760,95,.32,.16,.34,12],[1050,180,285,58,.38,.18,.4,3]],
 	&"press": [[210,85,980,240,.32,.28,.7,1],[224,320,460,95,.18,.46,.39,15]],
 	&"menu_tick": [[0,58,940,740,.25,.06,.65,2]],
@@ -62,6 +64,9 @@ func _ready():
 
 func play(cue: StringName, gain_db := 0.0):
 	triggered.emit(cue)
+	play_local(cue,gain_db)
+
+func play_local(cue: StringName, gain_db := 0.0):
 	var volume: float = get_node("/root/Settings").volume
 	if volume<=0 or AudioServer.get_driver_name()=="Dummy":
 		return

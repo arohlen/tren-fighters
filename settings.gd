@@ -48,7 +48,7 @@ func restore_preferences():
 	for i in 4:
 		var row = config.get_value("players",str(i),[])
 		if row is Array and row.size()==3 and row[0] is String and row[1] is int and row[2] is int:
-			looks[i] = [row[0].left(10),clampi(row[1],0,3),clampi(row[2],0,preload("res://accessory.gd").RAT)]
+			looks[i] = [row[0].left(10),clampi(row[1],0,3),clampi(row[2],0,preload("res://accessory.gd").KING)]
 
 func save_preferences():
 	var config := ConfigFile.new()
