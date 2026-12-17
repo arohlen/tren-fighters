@@ -36,9 +36,9 @@ func tick(c,dt: float):
 		if jumps%3==1:
 			crumb = 0.45
 			crumb_at = c.position+Vector2(-12*c.facing,-20)
-	if airborne and c.is_on_floor():
+	if airborne and c.visual_grounded():
 		bounce = 0.4
-	airborne = not c.is_on_floor()
+	airborne = not c.visual_grounded()
 	bounce = maxf(0,bounce-dt)
 	var target := clampf(-c.facing-c.velocity.x/950.0,-1.34,1.34)
 	if sway==0 and speed==0:
@@ -84,7 +84,7 @@ static func tail(c,hip: Vector2,dir: float,dy: float,t: float,floor_y: float,kic
 		c.draw_set_transform(Vector2.ZERO)
 
 func trail(c):
-	tail(c,c.hip_position().rotated(c.tumble),sway,lift,time,0 if c.is_on_floor() else 70,sin(flick*PI/0.38))
+	tail(c,c.hip_position().rotated(c.tumble),sway,lift,time,0 if c.visual_grounded() else 70,sin(flick*PI/0.38))
 	if crumb>0:
 		var u := 0.45-crumb
 		c.draw_circle(crumb_at-c.position+Vector2(12*u,96*u*u),1.6,GOLD)
@@ -109,7 +109,9 @@ static func face(c,ink: Color,t: float,wind: float,land: float,puff := 0.0,sniff
 		if regret>0:
 			c.draw_circle(eye,3.2*regret,Color.WHITE,true,-1,true)
 		c.draw_circle(eye,2.25-regret,DARK,true,-1,true)
-		c.draw_circle(eye+Vector2(0.6,-0.75),0.72,Color.WHITE)
+		c.draw_circle(eye+Vector2(0.6,-0.75),0.78,Color.WHITE,true,-1,true)
+		if regret<0.4:
+			c.draw_circle(eye+Vector2(-0.75,0.85),0.42,Color("b1aacb"),true,-1,true)
 		if sniffing>0.3:
 			c.draw_line(eye+Vector2(-2,-4-d),eye+Vector2(2,-4+d),DARK,1.4,true)
 	var nose := Vector2(13+sniffing*2,3+sin(t*25)*(0.55+sniffing))

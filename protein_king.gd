@@ -32,14 +32,14 @@ func tick(c,dt: float):
 	stare = maxf(0,stare-dt)
 	dust = maxf(0,dust-dt)
 	steady = maxf(0,steady-dt)
-	if airborne and c.is_on_floor():
+	if airborne and c.visual_grounded():
 		dust = 0.42
 		landing = c.position
 		speed += 4.2
 		catches += 1
 		if catches%3==1:
 			steady = 0.42
-	airborne = not c.is_on_floor()
+	airborne = not c.visual_grounded()
 	speed += (-c.velocity.x/1900.0-tilt)*160*dt
 	speed *= exp(-9*dt)
 	tilt = clampf(tilt+speed*dt,-0.38,0.38)
@@ -163,9 +163,10 @@ static func eyes(c,p: Vector2,s: float,brow: float,flat := false,closed := false
 		if closed:
 			c.draw_arc(eye,1.8*s,0,PI,12,DARK,s,true)
 		else:
+			c.draw_ellipse(eye,2.77*s,2.5*s,DARK,true,-1,true)
 			c.draw_ellipse(eye,2.4*s,2.1*s,Color.WHITE,true,-1,true)
 			c.draw_circle(eye+Vector2.RIGHT*0.8*s,1.3*s,DARK,true,-1,true)
-			c.draw_circle(eye+Vector2(0.36,-0.5)*s,0.43*s,Color.WHITE)
+			c.draw_circle(eye+Vector2(0.36,-0.5)*s,0.5*s,Color.WHITE,true,-1,true)
 		var b := eye+Vector2(0,-2.5-(brow*2 if d<0 else 0))*s
 		var angle: float = 0 if flat else d*0.7
 		Art.line(c,[b+Vector2(-2,angle)*s,b+Vector2(2,-angle)*s],DARK,1.3*s)
@@ -178,6 +179,7 @@ static func face(c,ink: Color,t: float,flat := false,disgust := false,closed := 
 	for d in [-1,1]:
 		for i in 4:
 			var p := Vector2(4+d*(1+i*2),3.7+sin(t*12+d+i)*0.42+i*0.23)
+			c.draw_circle(p+Vector2.DOWN*0.58,2.5-i*0.28,Color("d4bd9e"),true,-1,true)
 			c.draw_circle(p,2.5-i*0.28,MILK,true,-1,true)
 			c.draw_circle(p-Vector2(0.6,1),0.73,Color.WHITE)
 	c.draw_circle(Vector2(9,7),1.25,MILK)

@@ -114,6 +114,28 @@ func _draw():
 	draw_set_transform(Vector2(0,9))
 	paint(self,style)
 
+static func expression(c,id: int,cinch := 0.0,glance := Vector2.ZERO,s := 1.0,blink := false):
+	const INK := Color("201830")
+	var shift := 6*smoothstep(0.94,1.11,cinch+0.12) if id==EGO else 0.0
+	for x in [2,7]:
+		var eye := Vector2(x-shift,-1)+glance
+		if not blink:
+			var pupil := eye+Vector2(0.48-0.15*shift,0.28)
+			c.draw_circle(pupil*s,(0.89 if id==EGO else 1.15)*s,INK,true,-1,true)
+			c.draw_circle((pupil-Vector2(0.28,0.38))*s,0.36*s,Color.WHITE,true,-1,true)
+		var angle := (1.0 if x==2 else -1.0)*(0.94 if id==EGO else 0.46)
+		var brow := eye+Vector2(0,-2.1 if id==EGO else -3.2)
+		if id==SARM:
+			brow.y += 0.8
+		c.draw_line((brow-Vector2(2,angle))*s,(brow+Vector2(2,angle))*s,INK,1.3*s,true)
+	if id==EGO:
+		c.draw_ellipse(Vector2(4,4)*s,3.8*s,2.1*s,INK,true,-1,true)
+		c.draw_line(Vector2(1.4,3.8)*s,Vector2(6.6,3.8)*s,Color.WHITE,1.55*s,true)
+	elif id==BRO:
+		c.draw_arc(Vector2(4,2)*s,4*s,0.32,2.28,12,INK,1.5*s,true)
+	else:
+		c.draw_line(Vector2(3,5)*s,Vector2(7,4.4)*s,INK,1.55*s,true)
+
 static func draw_sarm(c,s: float,bud: bool,t := 0.0,bounce := 0.0,sway := 0.0,shock := 0.0):
 	const DARK := Color("191529")
 	if bud:
@@ -128,6 +150,7 @@ static func draw_sarm(c,s: float,bud: bool,t := 0.0,bounce := 0.0,sway := 0.0,sh
 		c.draw_ellipse(ear+Vector2(1.25,0)*s,0.82*s,1.52*s,DARK,true,-1,true)
 		c.draw_circle(ear-Vector2(1.2,0.8)*s,0.55*s,DARK,true,-1,true)
 		c.draw_line(tip-Vector2(1,0)*s,tip+Vector2(1,0)*s,Color("d59832"),s,true)
+		c.draw_arc(ear,2.4*s,1.3,2.9,8,Color("9fbadc"),s,true)
 		return
 	var centers := PackedVector2Array()
 	for curl in CURLS:
@@ -151,6 +174,10 @@ static func draw_piece(c,part,s: float):
 			var crown := PackedVector2Array([Vector2(-13,-6),Vector2(-13,-13),Vector2(-8,-18),Vector2(1,-19),Vector2(9,-16),Vector2(13,-9),Vector2(13,-6),Vector2(-13,-6)])
 			c.draw_colored_polygon(zoom*crown,Color("fb365b"))
 			c.draw_polyline(zoom*crown,EDGE,1.6*s,true)
+			var seam := PackedVector2Array([Vector2(-6,-7),Vector2(-5,-12),Vector2(-1,-18)])
+			c.draw_polyline(zoom*seam,Color("b51e49"),1.15*s,true)
+			for x in [-7,4]:
+				c.draw_circle(Vector2(x,-12)*s,0.82*s,EDGE,true,-1,true)
 			var brim := PackedVector2Array([Vector2(-12,-10),Vector2(-25,-8),Vector2(-27,-5),Vector2(-10,-5),Vector2(-12,-10)])
 			c.draw_colored_polygon(zoom*brim,Color("ff4262"))
 			c.draw_polyline(zoom*brim,EDGE,1.6*s,true)
@@ -166,7 +193,8 @@ static func draw_piece(c,part,s: float):
 			c.draw_circle(cup,8*s,EDGE,true,-1,true)
 			c.draw_circle(cup,5.7*s,CYAN,true,-1,true)
 			c.draw_circle(cup,4*s,EDGE,true,-1,true)
-			c.draw_line(cup+Vector2(-1,2)*s,cup+Vector2(1,-2)*s,CYAN,2*s,true)
+			var bolt := PackedVector2Array([Vector2(1,-2.8),Vector2(-1,0),Vector2(1,0),Vector2(-1,2.8)])
+			c.draw_polyline(Transform2D(0.0,cup)*(zoom*bolt),CYAN,1.2*s,true)
 
 static func draw_chain(c,s: float,motion: Vector2):
 	const EDGE := Color("181332")

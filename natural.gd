@@ -46,13 +46,15 @@ static func face(c,ink: Color,flow: float,gaze: float,smile: float,spark: float,
 	hair(c,flow,clock)
 	for x in [0,7]:
 		var eye := Vector2(x,-1)
-		c.draw_ellipse(eye,2.65,1.30,Color.WHITE,true,-1,true)
-		c.draw_circle(eye+Vector2(gaze,0),1.14,Color("176aa3"),true,-1,true)
-		c.draw_circle(eye+Vector2(gaze,-0.4),0.72,DARK)
+		c.draw_ellipse(eye,2.65,1.55,Color.WHITE,true,-1,true)
+		var iris := eye+Vector2(gaze,0)
+		c.draw_circle(iris,1.36,Color("176aa3"),true,-1,true)
+		c.draw_circle(iris,0.76,DARK,true,-1,true)
+		c.draw_circle(iris+Vector2(-0.45,-0.53),0.43,Color.WHITE)
 		var up := 1.6*smile if x==0 else 0.0
 		Art.line(c,[eye+Vector2(-2.6,-3.3-up),eye+Vector2(2.4,-2.5-up)],DARK,1.45)
 	var grin := [Vector2(-1.6,4.6-smile),Vector2(1,5.5),Vector2(5,5.6+smile*0.45),Vector2(8.8,4.6-smile*1.45)]
-	c.draw_polyline(PackedVector2Array(grin),DARK,2.4+smile,true)
+	c.draw_polyline(PackedVector2Array(grin),DARK,2.4+1.55*smile,true)
 	c.draw_polyline(PackedVector2Array(grin),Color.WHITE,0.45+smile*1.95,true)
 	star(c,Vector2(8,5),spark*5)
 
@@ -70,8 +72,10 @@ static func duckling(c,p: Vector2,blink: float,look: float,grin: float):
 
 static func chest(c,p: Vector2,ink: Color):
 	for d in [-1,1]:
-		c.draw_circle(p+Vector2(d*7,3),6.5,ink,true,-1,true)
+		c.draw_ellipse(p+Vector2(d*7,4),6.5,5.3,ink,true,-1,true)
 	c.draw_colored_polygon(PackedVector2Array([p+Vector2(-11,1),p+Vector2(11,1),p+Vector2(4,17),p+Vector2(-4,17)]),ink)
+	for d in [-1,1]:
+		Art.line(c,[p+Vector2(d*2,8),p+Vector2(d*5,9),p+Vector2(d*8,8)],ink.darkened(0.18),0.85)
 
 static func win(c,origin: Vector2,s: float,ink: Color,t: float,side: float):
 	var zoom: Vector2 = Vector2(side,1)*s/c.scale.x

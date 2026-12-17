@@ -501,15 +501,14 @@ func draw_item():
 				draw_line(Vector2(3,i*4),Vector2(7,i*4),BRIGHT,1)
 			if holder:
 				if holder.look==holder.Gear.POWER:
-					holder.Gear.Power.wrist_wrap(self,Vector2(-7,3),Vector2(-17,5),Vector2(-4,7))
+					holder.Gear.Power.wrist_wrap(self,Vector2(-7*holder.facing,3),Vector2(-17*holder.facing,5),Vector2(-4*holder.facing,7))
 				else:
-					var grip_side: float = holder.facing if holder.look==holder.Gear.SKIP else 1.0
-					draw_circle(Vector2(-7*grip_side,3),4.5,holder.ink,true,-1,true)
+					draw_circle(Vector2(-7*holder.facing,3),4.5,holder.ink,true,-1,true)
 			if phase==Phase.CHARGE:
 				draw_arc(Vector2.ZERO,24,-PI/2,-PI/2+TAU*minf(1,timer),36,Color("ffb563") if timer<1 else Color.YELLOW,2,true)
 		Kind.PRE:
 			preload("res://pre_tub.gd").draw(self,origin,22.0,phase==Phase.CONSUME)
-			if holder and holder.look not in [holder.Gear.GOBLIN,holder.Gear.SKIP]:
+			if holder and holder.carry_art_offset().is_zero_approx():
 				var hand := origin+Vector2(-10*holder.facing,7)
 				draw_circle(hand,4.7,INK,true,-1,true)
 				draw_circle(hand,3.8,holder.ink,true,-1,true)

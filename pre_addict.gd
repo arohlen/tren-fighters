@@ -12,8 +12,13 @@ static func face(c,p: Vector2,s: float,t: float,bulge: float,blink: bool,open: b
 		else:
 			c.draw_circle(eye,(5.3+bulge)*s,DARK,true,-1,true)
 			c.draw_circle(eye,(4.2+bulge)*s,Color.WHITE,true,-1,true)
+			var edge := -1.0 if x==0 else 1.0
+			var vessel := eye+Vector2(edge*(4+bulge),0)*s
+			c.draw_polyline(PackedVector2Array([vessel,vessel+Vector2(-edge,-0.65)*s,vessel+Vector2(-1.6*edge,0.2)*s]),Color("ff6982"),0.48*s,true)
 			if not boosted:
-				c.draw_circle(eye+Vector2(sin(t*43+x),cos(t*51))*s,(1.5-bulge*0.35)*s,DARK,true,-1,true)
+				var pupil := eye+Vector2(sin(t*43+x),cos(t*51))*s
+				c.draw_circle(pupil,(1.5-bulge*0.35)*s,DARK,true,-1,true)
+				c.draw_circle(pupil+Vector2(-0.38,-0.43)*s,0.43*s,Color.WHITE)
 	for i in 7:
 		c.draw_circle(p+Vector2(i*1.9-2,6+sin(i*4))*s,(2.3+0.65*cos(i*3))*s,Color.WHITE,true,-1,true)
 	for i in 3:
@@ -21,6 +26,8 @@ static func face(c,p: Vector2,s: float,t: float,bulge: float,blink: bool,open: b
 		if u<1:
 			c.draw_circle(p+Vector2(i*5-2+sin(u*5),7+13*u*u)*s,(1.15-u)*s,Color.WHITE,true,-1,true)
 	c.draw_ellipse(p+Vector2(4,6)*s,4*s,(3.5 if open else 1.3)*s,DARK,true,-1,true)
+	if open:
+		c.draw_ellipse(p+Vector2(4,7.8)*s,2.45*s,1.1*s,Color("ec5777"),true,-1,true)
 	if not open and fmod(t,3.8)>2.95:
 		for i in 4:
 			c.draw_rect(Rect2(p+Vector2(0.7+i*1.75+sin(t*34)*0.45,5)*s,Vector2(1.35,2)*s),Color.WHITE)

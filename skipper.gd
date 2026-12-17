@@ -21,8 +21,8 @@ var rival := 1.0
 func tick(c,dt: float):
 	clock += dt
 	sway = lerpf(sway,clampf(-c.velocity.x/95,-4,4),1-exp(-8*dt))
-	bounce = 0.44 if flight and c.is_on_floor() else maxf(0,bounce-dt)
-	flight = not c.is_on_floor()
+	bounce = 0.44 if flight and c.visual_grounded() else maxf(0,bounce-dt)
+	flight = not c.visual_grounded()
 	var bar: int = c.item.get_instance_id() if c.item and c.item.kind==c.item.Kind.BARBELL else 0
 	check = 1.05 if bar and bar!=bar_id else maxf(0,check-dt)
 	bar_id = bar
@@ -52,7 +52,7 @@ static func face(c,ink: Color,t: float,worry := 0.0,joy := 0.0):
 		c.draw_ellipse(eye,2.55,h,Color.WHITE,true,-1,true)
 		var pupil := eye+Vector2(0.85,0.2+worry*0.68)
 		c.draw_circle(pupil,1.34,DARK,true,-1,true)
-		c.draw_circle(pupil+Vector2(0.36,-0.5),0.43,Color.WHITE)
+		c.draw_circle(pupil+Vector2(0.36,-0.5),0.5,Color.WHITE,true,-1,true)
 		var brow := eye+Vector2(0,-2.35-worry-joy*0.6)
 		var angle: float = d*(0.78-1.6*worry)
 		Art.line(c,[brow+Vector2(-2.6,angle),brow+Vector2(2.4,-angle)],DARK,1.35)
@@ -65,12 +65,14 @@ static func face(c,ink: Color,t: float,worry := 0.0,joy := 0.0):
 		c.draw_ellipse(drop,1.25*worry,2*worry,Color("98e6ff"),true,-1,true)
 	# Low crown and short brim leave room above the shoulders.
 	Art.line(c,[Vector2(-9,-7),Vector2(-17,-5)],DARK,4)
+	c.draw_line(Vector2(-17,-5.7),Vector2(-10,-7.3),EDGE,0.9,true)
 	c.draw_arc(Vector2(0,-6),6,PI,TAU,32,DARK,13,true)
 	c.draw_arc(Vector2(0,-6),5.6,PI,TAU,32,CAP,11,true)
 	c.draw_arc(Vector2(5,-6),3.7,PI,TAU,14,ink,2.4,true)
 	c.draw_line(Vector2(-12,-6),Vector2(12,-6),DARK,2.4,true)
 	c.draw_arc(Vector2(-8,-5),10,4.87,5.8,12,EDGE,1.1,true)
-	c.draw_circle(Vector2(0,-18),1.5,EDGE)
+	c.draw_arc(Vector2(8,-5),15,3.54,4.14,16,DARK,1.0,true)
+	c.draw_circle(Vector2(0,-18),1.5,EDGE,true,-1,true)
 	for i in 3:
 		c.draw_circle(Vector2(3+i*2,-6),0.56,GOLD)
 

@@ -43,6 +43,7 @@ static func routine(c,origin: Vector2,s: float,ink: Color,t: float,side: float,w
 	c.draw_circle(Vector2.ZERO,11.5,ink,true,-1,true)
 	for x in [2,7]:
 		c.draw_ellipse(Vector2(x,-1),1.75,2.7-2.2*maxf(lift,nod),Color.WHITE,true,-1,true)
+	Gear.expression(c,Gear.BRO,0,Vector2.ZERO,1,maxf(lift,nod)>0.66)
 	for part in [Gear.Piece.CAP,Gear.Piece.PHONES]:
 		Gear.draw_piece(c,part,1.0)
 	if lift>=0.5:

@@ -10,14 +10,26 @@ static func beard(c,p: Vector2,sway: float):
 	var tip := p+Vector2(2+sway,10)
 	var shape := PackedVector2Array([p+Vector2(-11,-6),p+Vector2(-6,-1),p+Vector2(5,-2),p+Vector2(11,-1),p+Vector2(10,6),tip+Vector2(5,1),tip+Vector2(3,-1),tip+Vector2(0,2),tip+Vector2(-2,0),tip+Vector2(-6,1),tip+Vector2(-7,-2),p+Vector2(-10,5)])
 	c.draw_colored_polygon(shape,DARK)
+	shape.append(shape[0])
+	c.draw_polyline(shape,DARK,0.8,true)
+	for d in [-1,1]:
+		var root := p+Vector2(4+4*d,3)
+		Art.line(c,[root,root+Vector2(sway*0.4-d,2),tip+Vector2(2+d*2,-2)],Color("373044"),1)
 	Art.line(c,[p+Vector2(-7,1),tip+Vector2(-5,-4),tip+Vector2(-2,-3)],Color("43394b"),1.5)
 	c.draw_line(p+Vector2(2,1),p+Vector2(7,1),Color("995445"),1.3,true)
 
 static func face(c,p: Vector2,ink: Color,sway: float,strain: float,pull := false,glance := 0.0):
 	c.draw_circle(p,11.5,ink.lerp(Color("9e43ac") if pull else RED,strain),true,-1,true)
 	for x in [1,7]:
-		c.draw_ellipse(p+Vector2(x+glance,-1+1.5*glance),1.6,1.9-strain-0.8*glance,CHALK,true,-1,true)
-		c.draw_line(p+Vector2(x-2,-4-glance),p+Vector2(x+2,-4+glance+(1 if x==1 else -1)*strain),DARK,1.25,true)
+		var eye := p+Vector2(x+glance,-1+1.5*glance)
+		var opening := maxf(0.4,1.9-strain-0.8*glance)
+		c.draw_ellipse(eye,2.0,opening,CHALK,true,-1,true)
+		var pupil := eye+Vector2(0.55,0.42*glance)
+		c.draw_ellipse(pupil,1.05,opening*0.72,DARK,true,-1,true)
+		if opening>1.3:
+			c.draw_circle(pupil+Vector2(-0.32,-0.42),0.38,CHALK)
+		var arch := (1.0 if x==1 else -1.0)*(0.65*glance+0.5*strain)
+		c.draw_line(p+Vector2(x-2,-4-arch),p+Vector2(x+2,-4+arch),DARK,1.25,true)
 	var v := p+Vector2(-6,-6)
 	for i in 3:
 		var ray := Vector2.RIGHT.rotated(i*TAU/3)
@@ -86,7 +98,7 @@ static func rest(c,t: float,side: float,ink: Color):
 	wrist_wrap(c,phone,neck+Vector2(15,13),Vector2(1,8))
 	Art.line(c,[hip,neck],ink,14)
 	c.draw_circle(hip+Vector2(5,-8),11,ink,true,-1,true)
-	face(c,neck+Vector2(2+sin(t*22)*check*2,-8+check*2),ink,check*sin(t*22)*2,0)
+	face(c,neck+Vector2(2+sin(t*22)*check*2,-8+check*2),ink,check*sin(t*22)*2,0,false,check)
 	var elbow := neck+Vector2(-6,15)
 	if sigh>0:
 		for i in 3:

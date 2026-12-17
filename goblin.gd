@@ -106,7 +106,10 @@ static func face(c,tint: Color,s: float,t: float,power: float,flare: float,victo
 		c.draw_line(Vector2(-3,-1)*s,Vector2(12+intensity*10,-1)*s,Color(1,0.55,0.26,intensity),1.3*s,true)
 	c.draw_ellipse(Vector2(4,4)*s,3.8*s,2.4*s,DARK,true,-1,true)
 	c.draw_ellipse(Vector2(4,3.3)*s,3.2*s,1.9*s,tint,true,-1,true)
+	for x in [2.4,5.6]:
+		c.draw_ellipse(Vector2(x,4)*s,(0.68+0.32*power)*s,0.58*s,DARK,true,-1,true)
 	c.draw_ellipse(Vector2(4,9)*s,7*s,4*s,DARK,true,-1,true)
+	c.draw_ellipse(Vector2(4,11)*s,3.6*s,1.15*s,Color("b52645"),true,-1,true)
 	for x in [-1,2,6,9]:
 		c.draw_line(Vector2(x,6)*s,Vector2(x,8.5)*s,Color("fff0b6"),2*s,true)
 	for side in [-1,1]:

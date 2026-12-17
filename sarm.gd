@@ -53,6 +53,9 @@ static func mirror(c,origin: Vector2,s: float,ink: Color,t: float,side: float):
 	arm(c,neck,elbow,fist,ink,s)
 	for x in [2,7]:
 		c.draw_ellipse((head+Vector2(x+flex,-1+flex*3))*s,1.75*s,2.7*s,Color.WHITE,true,-1,true)
+	c.draw_set_transform(origin+Vector2(head.x*side,head.y)*unit,0,Vector2(side,1)/c.scale.x)
+	Gear.expression(c,Gear.SARM,0,Vector2(flex,flex*3),s)
+	c.draw_set_transform(origin,0,Vector2(side,1)/c.scale.x)
 	var muscle := neck.lerp(elbow,0.69)+Vector2(0,-pump*5)
 	c.draw_circle(muscle*s,(3.4+9*pump)*s,ink,true,-1,true)
 	if pump>0.15:

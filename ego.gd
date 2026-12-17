@@ -9,10 +9,15 @@ static func band(c,s: float,t: float):
 	for side in [-1,1]:
 		var start := Vector2(-10,-7)*s
 		var end := Vector2(-26,-6+side*5+wave)*s
-		c.draw_line(start,end,DARK,5*s,true)
-		c.draw_line(start,end,RED,3*s,true)
+		var mid := start.lerp(end,0.51)+Vector2(0,side*sin(t*10+1.4)*1.3)*s
+		var tie := PackedVector2Array([start,mid,end])
+		c.draw_polyline(tie,DARK,5*s,true)
+		c.draw_polyline(tie,RED,3*s,true)
+	c.draw_circle(Vector2(-12,-7)*s,3.8*s,DARK,true,-1,true)
+	c.draw_circle(Vector2(-12,-7)*s,2.6*s,RED,true,-1,true)
 	c.draw_rect(Rect2(Vector2(-12,-11)*s,Vector2(24,7)*s),DARK)
 	c.draw_rect(Rect2(Vector2(-11,-10)*s,Vector2(22,5)*s),RED)
+	c.draw_line(Vector2(-11,-6)*s,Vector2(11,-6)*s,Color("be1846"),1.2*s,true)
 	for x in [-5,0,5]:
 		c.draw_line(Vector2(x,-6)*s,Vector2(x+2,-9)*s,Color.WHITE,1.8*s,true)
 
@@ -99,7 +104,12 @@ static func pose(c,origin: Vector2,s: float,ink: Color,t: float,face: float):
 		c.draw_circle(hand*s,4.6*s,color,true,-1,true)
 	c.draw_circle(head*s,11.5*s,ink.lerp(RED,strain*0.88),true,-1,true)
 	for x in [2,7]:
-		c.draw_ellipse((head+Vector2(x,-1+fold*3))*s,1.7*s,2.6*s,Color.WHITE,true,-1,true)
+		var eye := head+Vector2(x,-1+fold*3)
+		c.draw_ellipse(eye*s,1.7*s,2.6*s,Color.WHITE,true,-1,true)
+		c.draw_circle((eye+Vector2(0.45,0.6*fold))*s,(1.05-strain*0.55)*s,DARK,true,-1,true)
+	if strain>0.3:
+		c.draw_ellipse((head+Vector2(4,6))*s,3.8*s,1.75*s,DARK,true,-1,true)
+		c.draw_line((head+Vector2(1.5,6))*s,(head+Vector2(6.5,6))*s,Color.WHITE,1.3*s,true)
 	if strain>0.1:
 		c.draw_polyline(PackedVector2Array([(head+Vector2(-9,-4))*s,(head+Vector2(-5,-1))*s,(head+Vector2(-6,4))*s]),DARK,1.6*s,true)
 		c.draw_line((head+Vector2(-5,-1))*s,(head+Vector2(-1,-3))*s,DARK,1.6*s,true)

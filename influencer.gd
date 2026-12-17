@@ -27,6 +27,9 @@ static func cap(c,y := 0.0,turn := 0.0):
 	for i in 3:
 		c.draw_circle(strap+Vector2(i*2-2,-0.5),0.55,ICE)
 	c.draw_line(center+Vector2(-4,-10),center+Vector2(-6,-2),Color("99afca"),0.85,true)
+	for d in [-1,1]:
+		c.draw_circle(center+Vector2(d*7,-5.7),0.85,Color("748aab"),true,-1,true)
+	c.draw_circle(center+Vector2(0,-11.8),1.15,ICE,true,-1,true)
 
 static func face(c,ink: Color,jaw: float,bounce: float,turn := 0.0,kiss := false,boost := false):
 	var chin := Vector2(8+2*jaw,7+5*jaw)
@@ -37,6 +40,9 @@ static func face(c,ink: Color,jaw: float,bounce: float,turn := 0.0,kiss := false
 	for x in [2,8]:
 		var y := -1.0 if x==2 else -1.6
 		c.draw_ellipse(Vector2(x,y+1),2.1,2.6-jaw*1.3,Color.GREEN_YELLOW if boost else WHITE,true,-1,true)
+		var pupil := Vector2(x+0.65,y+1.15+0.75*(1-jaw))
+		c.draw_ellipse(pupil,1.13,1.45-0.55*jaw,DARK,true,-1,true)
+		c.draw_circle(pupil+Vector2(-0.32,-0.31),0.39,WHITE)
 		c.draw_line(Vector2(x-2.2,y-1),Vector2(x+2,y-1.6 if x==8 else y),DARK,1.35,true)
 	if kiss:
 		c.draw_circle(Vector2(10,5),2,PINK)

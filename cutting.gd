@@ -25,8 +25,8 @@ func tick(c,dt: float):
 	time += dt
 	attention = maxf(0,attention-dt)
 	running = running+dt if absf(c.velocity.x)>180 else 0.0
-	land = 0.42 if in_air and c.is_on_floor() else maxf(0,land-dt)
-	in_air = not c.is_on_floor()
+	land = 0.42 if in_air and c.visual_grounded() else maxf(0,land-dt)
+	in_air = not c.visual_grounded()
 	var target := clampf(-c.velocity.x/34,-12,12)+sin(time*4)
 	speed += (target-sway)*155*dt
 	speed *= exp(-9*dt)
@@ -65,10 +65,17 @@ static func face(c,ink: Color,t: float,want := 0.0,tear := 0.0,shake := 0.0,happ
 			c.draw_arc(eye,2.4,PI,TAU,16,DARK,1.3,true)
 			continue
 		c.draw_ellipse(eye+Vector2(0,1.5),3.7,h+0.45,PLUM,true,-1,true)
+		# A slow, exhausted blink leaves the eye bags visible.
+		var blink := 1-smoothstep(0.035,0.15,absf(fmod(t,4.7)-2.4))
+		if blink>0 and want<=0 and tear<=0:
+			h = lerpf(h,0.3,blink)
+			if blink>0.85:
+				c.draw_line(eye+Vector2(-3,0),eye+Vector2(3,0.5),DARK,1.4,true)
+				continue
 		c.draw_ellipse(eye,3.8,h+0.45,DARK,true,-1,true)
 		c.draw_ellipse(eye,3.25,h,Color("ffe5e2"),true,-1,true)
 		var pupil := eye+Vector2(0.4+want*0.35,0.45-want)
-		c.draw_circle(pupil,1.43+want*1.3,DARK,true,-1,true)
+		c.draw_circle(pupil,minf(h,1.43+want*1.3),DARK,true,-1,true)
 		c.draw_circle(pupil+Vector2(0.48,-0.63),0.52+want*0.45,Color.WHITE,true,-1,true)
 		if absf(c.get_global_transform_with_canvas().get_scale().x)>1.4 and want<0.5:
 			var corner := eye+Vector2(-2.95,0)

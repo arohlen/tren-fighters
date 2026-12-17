@@ -20,7 +20,7 @@ func capture(game) -> Array:
 	var objects := []
 	for p in arena.players:
 		# Preserve LAN snapshot indices for the two retired movement fields.
-		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,0.0,p.recoil_x,p.extra,0.0,p.stride,p.air,p.squat,p.lean,p.phase,p.slide,p.emote.action,p.emote.serial,p.rage,p.shield,p.boost,p.crash,p.foam,p.flex,p.scream,p.overswing,p.spin_recovery])
+		fighters.append([p.position,p.velocity,p.facing,p.dead,p.low,p.anim,p.wind,p.stun,p.flash,p.tumble,0.0,p.recoil_x,p.extra,0.0,p.stride,p.air,p.squat,p.lean,p.phase,p.slide,p.emote.action,p.emote.serial,p.rage,p.shield,p.boost,p.crash,p.foam,p.flex,p.scream,p.overswing,p.spin_recovery,p.is_on_floor()])
 	for w in arena.weapons:
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
 			var row := [w.get_instance_id(),w.kind,w.position,w.rotation,arena.players.find(w.holder),w.aim,w.phase,w.timer,not w.blink_off,w.deviation,w.thrown,w.idle,w.pour_duration]
@@ -62,6 +62,7 @@ func apply(game,state,active,id):
 		var local: bool = active[i].peer==id
 		p.item = null
 		p.velocity = f[1]
+		p.remote_grounded = null if local else (f[31] if f.size()>31 else f[15]<0.05)
 		if initial or f[3] or p.position.distance_to(f[0])>80 or game.overlay.visible:
 			p.position = f[0]
 			corrections[i] = Vector2.ZERO

@@ -42,6 +42,8 @@ static func moustache(c,p: Vector2,flap := 0.0):
 		line(c,half,DARK,5.7)
 		line(c,half,BROWN,3.8)
 		line(c,[half[0],half[1]],RUST,1.1)
+		line(c,[half[2],end+Vector2(-d,-1)],RUST,0.8)
+		line(c,[half[1]+Vector2(0,1.2),half[2]+Vector2(-d,1.4)],DARK,0.65)
 
 static func chest(c,p: Vector2,ink: Color,pump := 0.0):
 	c.draw_ellipse(p,8+6*pump,6+2*pump,ink,true,-1,true)
@@ -55,6 +57,9 @@ static func face(c,t: float,wind: float,flap: float,squish: float,glance: float,
 	for x in [1,8]:
 		var eye := Vector2(x+glance,-0.6+glance*1.2)
 		c.draw_ellipse(eye,2.1,2.2,Color.GREEN_YELLOW if boost else Color.WHITE,true,-1,true)
+		var pupil := eye+Vector2(0.55+0.38*glance,0.25)
+		c.draw_circle(pupil,1.24,DARK,true,-1,true)
+		c.draw_circle(pupil+Vector2(-0.4,-0.5),0.44,Color.WHITE)
 		var lift := brow*2 if x==1 else 0.0
 		line(c,[Vector2(x-2.6,-3.6-lift),Vector2(x+2.4,-2.3-lift if x==1 else -4.4)],DARK,2)
 	moustache(c,Vector2(4,5),flap)

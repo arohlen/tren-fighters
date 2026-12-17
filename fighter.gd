@@ -67,8 +67,14 @@ var old_item_id := 0
 var disapproval := 0.0
 var jaw_relax := 0.0
 
+# Remote fighters interpolate snapshots without running move_and_slide.
+var remote_grounded = null
+
+func visual_grounded() -> bool:
+	return is_on_floor() if remote_grounded==null else remote_grounded
+
 func can_idle_pose() -> bool:
-	return is_on_floor() and absf(velocity.x)<1 and not item and not low and stun<=0 and recovery<=0 and flex<=0 and emote.action==0 and victory<=0 and not dead
+	return visual_grounded() and absf(velocity.x)<1 and not item and not low and stun<=0 and recovery<=0 and flex<=0 and emote.action==0 and victory<=0 and not dead
 
 const ClassicPose = preload("res://classic_pose.gd")
 const BroPose = preload("res://bro_pose.gd")
@@ -437,17 +443,25 @@ func raised_knee() -> Vector2:
 	return Vector2(facing*15,5-squat*0.2)
 
 func carry_art_offset() -> Vector2:
-	if look==Gear.KING and item:
-		if item.kind==item.Kind.NUGGET: return Vector2(facing*15,6)
-		if item.kind==item.Kind.SHAKER: return Vector2(facing*11,4)
-	if look==Gear.SKIP and item:
+	if not item:
+		return Vector2.ZERO
+	if look==Gear.SKIP:
 		return Gear.Skip.offset(self)
-	if look!=Gear.GOBLIN or not item or item.phase!=item.Phase.IDLE:
+	# Only move the illustration. Keep the projectile origin and melee reach unchanged.
+	var wide := look in [Gear.GOBLIN,Gear.POWER,Gear.RAT,Gear.BULK]
+	if item.kind==item.Kind.PRE and item.phase==item.Phase.CONSUME:
+		return Vector2(facing*(14 if wide else 10),3)
+	if item.kind==item.Kind.SHAKER and item.phase!=item.Phase.POUR:
+		var reach := absf(item.shaker_grip().rotated(-tumble).x-neck_position().x)
+		return Vector2(facing*maxf(0,(33 if wide else 27)-reach),4 if item.phase==item.Phase.IDLE else 0)
+	if item.phase!=item.Phase.IDLE:
 		return Vector2.ZERO
 	match item.kind:
-		item.Kind.PLATE: return Vector2(facing*15,11)
-		item.Kind.SHAKER: return Vector2(facing*17,7)
-		item.Kind.PRE,item.Kind.SALTS,item.Kind.NUGGET: return Vector2(facing*16,6)
+		item.Kind.PLATE: return Vector2(facing*(16 if wide else 10),2)
+		item.Kind.NUGGET: return Vector2(facing*(17 if wide else 15),6)
+		item.Kind.SALTS: return Vector2(facing*(16 if wide else 10),5)
+		item.Kind.PRE:
+			if wide: return Vector2(facing*16,6)
 	return Vector2.ZERO
 
 func grip_position() -> Vector2:
@@ -575,7 +589,7 @@ func _draw():
 	if look==Gear.SARM and victory>0:
 		SarmArt.mirror(self,Vector2.ZERO,scale.x,ink,1.8-victory,facing)
 		return
-	if is_on_floor():
+	if visual_grounded():
 		draw_set_transform(Vector2.ZERO,0,Vector2(1,0.18))
 		draw_circle(Vector2.ZERO,23,Color(0,0,0,0.32))
 		draw_set_transform(Vector2.ZERO)
@@ -583,7 +597,7 @@ func _draw():
 	draw_set_transform(Vector2.ZERO,tumble,Vector2.ONE/scale.x)
 	var hip := hip_position()
 	var neck := neck_position()
-	var dancing: bool = emote.action == emote.DANCE and is_on_floor() and absf(velocity.x)<15 and stun<=0 and anim==Strike.NONE and not low
+	var dancing: bool = emote.action == emote.DANCE and visual_grounded() and absf(velocity.x)<15 and stun<=0 and anim==Strike.NONE and not low
 	if dancing:
 		var beat := emote.remaining*TAU*3
 		hip += Vector2(-facing*(8+4*cos(beat)),7+5*sin(beat))
@@ -853,6 +867,9 @@ func _draw():
 			draw_ellipse(eye,1.75*scale.x,2.7*scale.x,Color.WHITE,true,-1,true)
 		else:
 			draw_circle(eye,(3 if boost>0 else 1.85)*scale.x,Color.GREEN_YELLOW if boost>0 else Color.WHITE,true,-1,true)
+	if look in [Gear.BRO,Gear.SARM,Gear.EGO] and not spinning and boost<=0 and scream<=0 and crash<=0:
+		draw_set_transform(head.rotated(tumble),tumble,Vector2(facing,1))
+		Gear.expression(self,look,cinch if ego_idle else 0.0)
 	draw_set_transform(Vector2.ZERO,tumble)
 	if scream>0 or crash>0:
 		draw_circle(head+Vector2(4*facing,5),6 if scream>0 else 3,Color("291430"))

@@ -36,8 +36,12 @@ static func routine(c,origin: Vector2,s: float,ink: Color,t: float,side: float,w
 			for i in 3:
 				var ray := Vector2.UP.rotated((i-1)*0.55)
 				c.draw_line(bump+ray*11,bump+ray*(11+5*pop),Color(Color.WHITE,pop),1.2,true)
+	# Separate his jaw from the flex without adding a permanent face outline.
+	if flex>0:
+		c.draw_arc(head,11.4,0.12,1.96,18,ink.darkened(0.19*flex),1.6,true)
 	c.draw_circle(head,11.5,ink,true,-1,true)
 	var gaze := Vector2(4.5-9*look, -1-3*stretch+flex*(3 if not win else 2*surprise))
+	var blink := 1-smoothstep(0.018,0.084,absf(t-(0.72 if win else 1.49)))
 	for d in [-1,1]:
-		c.draw_ellipse(head+gaze+Vector2(d*2.6,0),1.75+0.4*surprise,2.7+surprise-1.6*slump,Color.WHITE,true,-1,true)
+		c.draw_ellipse(head+gaze+Vector2(d*2.6,0),1.75+0.4*surprise,lerpf(2.7+surprise-1.6*slump,0.52,blink),Color.WHITE,true,-1,true)
 	c.draw_set_transform(Vector2.ZERO)

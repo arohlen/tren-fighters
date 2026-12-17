@@ -20,19 +20,20 @@ func build(fighter):
 	if goblin:
 		deflate(torso,17.0)
 	var head := segment(shoulder,Vector2(0,-60),10,c,fighter.velocity)
+	# Keep the expression above folded limbs, below detached costume pieces.
+	head.z_index = 1
 	if fighter.look == fighter.Gear.ADDICT:
 		create_tween().tween_callback(last_puff.bind(head)).set_delay(0.52)
 	if fighter.look == fighter.Gear.OLD_SCHOOL:
-		head.z_index = 1
 		peel(head,fighter.facing)
 	if fighter.look == fighter.Gear.INFLUENCER:
-		head.z_index = 1
 		var bald := Node2D.new()
 		bald.draw.connect(fighter.Gear.Creator.hairline.bind(bald))
 		head.add_child(bald)
-	if goblin:
-		head.z_index = 1
+	else:
 		var face := Node2D.new()
+		if fighter.look == fighter.Gear.OLD_SCHOOL:
+			face.position.y = -3
 		face.draw.connect(draw_dizzy.bind(face))
 		head.add_child(face)
 	pin(torso,head,shoulder)
@@ -84,7 +85,7 @@ func last_puff(head):
 func draw_dizzy(face):
 	for x in [-3,4]:
 		for side in [-1,1]:
-			face.draw_line(Vector2(x-2,-2*side),Vector2(x+2,2*side),Color("260e28"),1.5,true)
+			face.draw_line(Vector2(x-2,-2*side),Vector2(x+2,2*side),Color("260e28"),1.65,true)
 
 func deflate(body: RigidBody2D, width: float):
 	var line: Line2D = body.get_node("Limb")
@@ -109,6 +110,7 @@ func segment(a: Vector2,b: Vector2,r: float,c: Color,v: Vector2) -> RigidBody2D:
 	hit.shape.radius = r
 	body.add_child(hit)
 	var line := Line2D.new()
+	line.antialiased = true
 	line.name = "Limb"
 	line.points = PackedVector2Array([a-body.position,b-body.position] if r<10 else [Vector2.ZERO,Vector2(0,1)])
 	line.width = 2*r

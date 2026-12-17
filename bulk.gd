@@ -30,10 +30,10 @@ func tick(c,dt: float):
 		if jumps%2==1:
 			fry = 0.48
 			fry_at = c.position+Vector2(-9*c.facing,-26)
-	if flying and c.is_on_floor():
+	if flying and c.visual_grounded():
 		ripple = 0.5
 		spring.y += 84
-	flying = not c.is_on_floor()
+	flying = not c.visual_grounded()
 	var target: Vector2 = -c.velocity*Vector2(0.011,0.009)
 	target.y += sin(c.phase*2)*c.stride*3
 	spring += (target-lag)*170*dt
@@ -57,6 +57,7 @@ static func face(c,ink: Color,wobble: float,disgust := false,bite := 0.0,love :=
 		if notice:
 			c.draw_circle(eye,2.1,Color.WHITE,true,-1,true)
 			c.draw_circle(eye+Vector2(0.5,0.9),1.25,DARK,true,-1,true)
+			c.draw_circle(eye+Vector2(0.85,0.28),0.48,Color.WHITE,true,-1,true)
 		elif love>0:
 			c.draw_circle(eye,1.7,DARK,true,-1,true)
 			c.draw_circle(eye+Vector2(0.5,-0.5),0.7,Color.WHITE)
@@ -74,12 +75,15 @@ static func face(c,ink: Color,wobble: float,disgust := false,bite := 0.0,love :=
 		rounded.append(p.lerp(hair[(i+1)%hair.size()],0.24))
 	hair = rounded
 	c.draw_colored_polygon(hair,Color("492638"))
+	hair.append(hair[0])
 	c.draw_polyline(hair,DARK,1.5,true)
 	Art.line(c,[Vector2(-8,-9),Vector2(-4,-11),Vector2(1,-10)],Color("794235"),1.5)
+	Art.line(c,[Vector2(2,-11),Vector2(4,-12),Vector2(7,-12)],Color("905033"),1.1)
 	c.draw_arc(Vector2(4,6 if disgust else 3),3.1,PI if disgust else 0.0,TAU if disgust else PI,12,DARK,1.4,true)
 	if bite>0:
 		c.draw_ellipse(Vector2(6,5),4*bite,5*bite,DARK,true,-1,true)
 	Art.line(c,[Vector2(8,5),Vector2(10,6),Vector2(9,8)],RED,1.6)
+	c.draw_circle(Vector2(10,6),0.64,Color("ffb480"),true,-1,true)
 	if love>0:
 		var u := 1-love
 		Art.line(c,[Vector2(5,6),Vector2(5,7+8*sin(PI*u))],Color("97e6ff"),1.8)
