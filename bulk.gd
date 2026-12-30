@@ -117,7 +117,7 @@ static func tray(c):
 	for i in 3:
 		c.draw_circle(Vector2(7+2*i,-5+i%2*2),3,GREEN,true,-1,true)
 
-static func routine(c,origin: Vector2,s: float,ink: Color,t: float,side: float,win: bool):
+static func routine(c,origin: Vector2,s: float,ink: Color,t: float,side: float,win: bool,watch := false):
 	var zoom: Vector2 = Vector2(side,1)*s/c.scale.x
 	c.draw_set_transform(origin,0,zoom)
 	var far := ink.darkened(0.24)
@@ -155,6 +155,9 @@ static func routine(c,origin: Vector2,s: float,ink: Color,t: float,side: float,w
 	Art.line(c,[neck,neck+Vector2(-16,9),hip+Vector2(-18-4*settle,-1)],far,8)
 	stomach(c,hip+Vector2(4,-5),ink,17+growth*3.35,squash*4-2*jump+bite*1.5+burp*1.8)
 	var tilt := 0.34 if (win and t<1.53) or (not win and t<0.7) else -0.08
+	if watch:
+		tilt += 0.48*smoothstep(0.7,0.91,t)*(1-smoothstep(1.03,1.18,t))
+		notice = maxf(notice,smoothstep(0.7,0.8,t)*(1-smoothstep(1.27,1.4,t)))
 	c.draw_set_transform(origin+head*zoom,side*(tilt-0.18*bite+0.5*notice),zoom)
 	face(c,ink,1.5*bite,not win and t<0.72,bite,0,full,2*bite-2*squash+jump,notice>0.3)
 	c.draw_set_transform(origin,0,zoom)
@@ -169,15 +172,19 @@ static func routine(c,origin: Vector2,s: float,ink: Color,t: float,side: float,w
 	else:
 		var meal := Vector2(30,-39).lerp(head+Vector2(-9,-20),toss)
 		hand = hand.lerp(meal,1-smoothstep(0.9,1.14,t))
-		if t<1.45:
+		if t<1.45 and not watch:
 			var flight := maxf(0,t-0.92)
 			meal += Vector2(-140*flight,350*flight*flight-48*flight)
 			c.draw_set_transform(origin+meal*zoom,-side*flight*13,zoom)
 			tray(c)
 		var food := Vector2(31,-18).lerp(head+Vector2(32-bite*13,23-4*bites),feed)
+		if watch:
+			food = Vector2(30,-18).lerp(food,smoothstep(1.25,1.49,t))
+			hand = food+Vector2(1,4)
 		hand = hand.lerp(food+Vector2(1,4),feed)
-		if t>1.03 and bites<3:
-			c.draw_set_transform(origin+food*zoom,0,zoom*maxf(0.01,smoothstep(1.03,1.25,t)))
+		if (watch or t>1.03) and bites<3:
+			var size := smoothstep(0,0.25,t) if watch else smoothstep(1.03,1.25,t)
+			c.draw_set_transform(origin+food*zoom,0,zoom*maxf(0.01,size))
 			burger(c,3-bites)
 		c.draw_set_transform(origin,0,zoom)
 		for i in 3:

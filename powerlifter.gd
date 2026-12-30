@@ -75,7 +75,7 @@ static func chair(c,p: Vector2,open: float):
 	Art.line(c,[back+Vector2(-5,-14*open),back+Vector2(-6,-22*open)],RED,5)
 	Art.line(c,[back,front],RED,4)
 
-static func rest(c,t: float,side: float,ink: Color):
+static func rest(c,t: float,side: float,ink: Color,watch_ego := false):
 	var zoom := Vector2(side,1)
 	c.draw_set_transform(Vector2.ZERO,0,zoom)
 	var sit := smoothstep(0.08,0.48,t)
@@ -98,7 +98,11 @@ static func rest(c,t: float,side: float,ink: Color):
 	wrist_wrap(c,phone,neck+Vector2(15,13),Vector2(1,8))
 	Art.line(c,[hip,neck],ink,14)
 	c.draw_circle(hip+Vector2(5,-8),11,ink,true,-1,true)
-	face(c,neck+Vector2(2+sin(t*22)*check*2,-8+check*2),ink,check*sin(t*22)*2,0,false,check)
+	var shake := 0.0
+	if watch_ego:
+		var u := clampf((t-0.7)/0.82,0,1)
+		shake = 4*sin(TAU*u)*sin(PI*u)
+	face(c,neck+Vector2(2+shake+sin(t*22)*check*2,-8+check*2),ink,check*sin(t*22)*2-shake,0,false,check)
 	var elbow := neck+Vector2(-6,15)
 	if sigh>0:
 		for i in 3:

@@ -1,5 +1,7 @@
 # TREN FIGHTERS handoff
 
+Character art work follows the [approved direction](docs/characters/CHARACTER_ART_BIBLE.md) and [Character Studio roadmap](docs/characters/STUDIO.md). Check the roadmap for the next unbuilt capability before starting a character pass.
+
 Milestones 1–7 are playable. See [progress and remaining validation](PROGRESS.md). Next is milestone 8, practice bots.
 
 ## Main menu and effects

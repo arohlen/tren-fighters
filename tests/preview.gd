@@ -40,9 +40,10 @@ func capture():
 		game.set_physics_process(false)
 		game.overlay.hide()
 		game.seats = 4
-		var sheet := Image.create_empty(960,810,false,Image.FORMAT_RGB8)
-		for i in 6:
-			if i==5:
+		var count: int = game.arena.MAPS.size()+1
+		var sheet := Image.create_empty(960,270*ceili(count/2.0),false,Image.FORMAT_RGB8)
+		for i in count:
+			if i>=game.arena.MAPS.size():
 				game.lan.handle_key(KEY_L)
 			else:
 				game.replace_stage(false,i)

@@ -46,9 +46,14 @@ func capture(game) -> Array:
 			if s.mode==s.Mode.SPRAY:
 				row.append_array([s.drops,s.speeds,s.radii])
 			objects.append(row)
-	return [arena.layout,game.phase,game.remaining,game.number,game.scores,game.winner,game.timeout,
+	var state := [arena.layout,game.phase,game.remaining,game.number,game.scores,game.winner,game.timeout,
 		fighters,objects,arena.blocks.map(func(b): return b.cooldown),
-		arena.hazards,arena.terrain.elapsed,arena.terrain.collapse,arena.terrain.gone,arena.conversion.snapshot()]
+		arena.hazards,arena.terrain.elapsed,arena.terrain.collapse,arena.terrain.gone,arena.conversion.snapshot(),
+		arena.beach.angle if arena.beach else 0.0]
+	# Append a visual cue only on Beach. Preserve all earlier field positions.
+	if arena.beach:
+		state.append(arena.beach.cue())
+	return state
 
 func apply(game,state,active,id,tick := -1):
 	var arena = game.arena
@@ -58,6 +63,9 @@ func apply(game,state,active,id,tick := -1):
 	arena.terrain.gone = state[13]
 	arena.terrain.sync()
 	arena.conversion.apply(state[14])
+	if arena.beach:
+		arena.beach.angle = state[15]
+		arena.beach.replica_cue = state[16] if state.size()>16 else null
 	game.phase = state[1]
 	game.remaining = state[2]
 	game.number = state[3]
@@ -130,10 +138,9 @@ func apply(game,state,active,id,tick := -1):
 			p.slide = f[19]
 			p.collider.shape.size.y = 42 if p.low else 64
 			p.collider.position.y = -p.collider.shape.size.y/2
-		p.queue_redraw()
+		p.request_pose_draw()
 	for i in arena.blocks.size():
 		arena.blocks[i].cooldown = state[9][i]
-		arena.blocks[i].queue_redraw()
 	ticks_left = SNAPSHOT_TICKS
 	var seen := {}
 	for row in state[8]:
@@ -302,7 +309,7 @@ func animate(game,frames,id,active,dt):
 			p.position = p.position.lerp(goal,0.44)
 			if p.item:
 				p.item.sync_grip()
-			p.queue_redraw()
+			p.request_pose_draw()
 	if ticks_left == 0:
 		return
 	# Divide the remaining distance evenly, including after an early snapshot.

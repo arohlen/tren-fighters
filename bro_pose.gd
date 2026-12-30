@@ -11,8 +11,9 @@ static func routine(c,origin: Vector2,s: float,ink: Color,t: float,side: float,w
 	var adjust := smoothstep(0.06,0.44,t)*(1.0-smoothstep(1.84,2.29,t)) if not win else 0.0
 	var nod := adjust*(1.0-cos((t-0.44)*TAU*2.15))*0.5
 	if duet:
-		adjust = smoothstep(0,0.18,t)*(1-smoothstep(0.9,1.12,t))
-		nod = preload("res://sarm.gd").bass(t+1.88)
+		const Music = preload("res://sarm.gd")
+		adjust = smoothstep(0,0.18,t)*(1-smoothstep(Music.BEATS-0.18,Music.BEATS,t))
+		nod = Music.bass(t+Music.DROP)
 	var beat := pulse(t,0.16,0.26,0.42)+pulse(t,0.49,0.59,0.75) if win else 0.0
 	var ready := smoothstep(0,0.14,t)*(1.0-smoothstep(0.72,0.94,t)) if win else 0.0
 	var lift := smoothstep(0.94,1.22,t)*(1.0-smoothstep(1.42,1.66,t)) if win else 0.0

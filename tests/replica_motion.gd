@@ -5,10 +5,12 @@ func _initialize():
 
 func run():
 	var game = load("res://match.tscn").instantiate()
+	game.get_node("Music").free()
 	root.add_child(game)
 	game.phase = game.Phase.PLAY
 	var host = load("res://match.tscn").instantiate()
 	host.maps = [game.arena.layout]
+	host.get_node("Music").free()
 	root.add_child(host)
 	host.phase = host.Phase.PLAY
 	var replica = game.lan.replica

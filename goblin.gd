@@ -3,21 +3,59 @@ extends RefCounted
 const DARK := Color("260e28")
 const RED := Color("f52c48")
 
-static func pump_size(t: float) -> float:
-	return 8*smoothstep(0.48,1.29,t)-11*smoothstep(1.49,1.97,t)+3*smoothstep(2.31,2.82,t)
+const IDLE_DURATION := 5.2
 
-static func leak(c,center: Vector2,s: float,dir: float,t: float):
-	if t<1.46 or t>2.27:
-		return
+static func pump_size(t: float) -> float:
+	var size := 0.0
 	for i in 3:
-		var u := clampf((t-1.46-0.09*i)/0.58,0,1)
+		var u := clampf((t-0.38-i*0.36)/0.3,0,1)
+		size += (3+i)*smoothstep(0,0.73,u)+sin(PI*u)*1.3
+	# Pressure holds while the finger covers the hole.
+	return size-4*smoothstep(1.88,2.42,t)-12*smoothstep(2.91,3.98,t)+4*smoothstep(4.66,5.08,t)
+
+static func wobble(t: float) -> float:
+	return sin((t-2.91)*23)*smoothstep(2.88,3.04,t)*(1-smoothstep(3.12,4.2,t))
+
+static func sag(t: float) -> float:
+	return smoothstep(2.93,3.96,t)*(1-smoothstep(4.61,4.99,t))
+
+static func poke(t: float) -> float:
+	return smoothstep(2.02,2.43,t)*(1-smoothstep(2.91,3.36,t))
+
+static func finger(t: float) -> Vector2:
+	var press := smoothstep(2.38,2.5,t)*(1-smoothstep(2.78,2.93,t))
+	return Vector2(-0.36,0.93)*(8.5+pump_size(t)-2.4*press)
+
+# Draw in mirrored, neck-relative coordinates so the hole and finger stay together.
+static func repair(c,center: Vector2,elbow: Vector2,rest: Vector2,col: Color,t: float):
+	if t<1.88 or t>4.05:
+		return
+	var hole := center+finger(t)
+	var reach := poke(t)
+	c.draw_circle(hole,1.6,DARK,true,-1,true)
+	if reach>0:
+		var palm := rest.lerp(hole+Vector2(-8,6),reach)
+		palm.y += 3*sin(PI*reach)
+		var joint := elbow.lerp(palm,0.43)+Vector2(0,7*reach)
+		c.draw_polyline(PackedVector2Array([elbow,joint,palm]),col,8.5,true)
+		c.draw_circle(palm,5.8,col,true,-1,true)
+		var tip := palm+Vector2(8,-6)*reach
+		c.draw_line(palm.lerp(tip,0.4),tip,DARK,5.1,true)
+		c.draw_line(palm,tip,col,3.8,true)
+		c.draw_circle(tip,2.1,col,true,-1,true)
+		for i in 2:
+			c.draw_line(palm+Vector2(i*2,1),palm+Vector2(i*2+1,4),col.darkened(0.4),1,true)
+	var burst := t>=2.91
+	var elapsed := t-(2.91 if burst else 1.88)
+	for i in (6 if burst else 3):
+		var u := (elapsed-0.1*i)/(0.52 if burst else 0.32)
 		if u<=0 or u>=1:
 			continue
-		var p := center+Vector2(dir*(12+u*18),-4-u*14+i*4)
-		var steam := Color("ddfaff")
-		steam.a = sin(PI*u)
-		c.draw_line(p*s,(p+Vector2(dir*7,-4))*s,steam,1.9*s,true)
-		c.draw_circle((p+Vector2(dir*8,-5))*s,3*u*s,steam,true,-1,true)
+		var dir := Vector2(0.82,0.57).rotated(sin(i*4.0)*0.29)
+		var steam := Color("ddfaff",sin(PI*u)*0.88)
+		var p := hole+dir*u*(21 if burst else 14)
+		c.draw_line(p,p+dir*6,steam,1.6,true)
+		c.draw_ellipse(p+dir*6,(7 if burst else 4)*u,4*u,steam,true,-1,true)
 
 static func flex_portrait(c,actor):
 	const Art = preload("res://old_school.gd")
@@ -77,9 +115,13 @@ static func prop_at_shoulder(c,s,t,stride,phase,mount):
 	c.draw_set_transform(mount,c.tumble,Vector2(c.facing,1)/s)
 	prop(c,s,-0.65+0.07*sin(t*6)+0.15*stride*sin(phase),0.8*sin(t*5)+1.6*stride*sin(phase-0.8))
 
-static func face(c,tint: Color,s: float,t: float,power: float,flare: float,victory: float,flashes: float):
+static func face(c,tint: Color,s: float,t: float,power: float,flare: float,victory: float,flashes: float,story := -1.0):
 	var pulse := (0.5+0.5*sin(t*(7+power*4)))*flashes
 	var steam := fmod(t,3.2)
+	var stare := smoothstep(0.06,0.33,story)*(1-smoothstep(4.54,4.78,story))
+	var shock := smoothstep(1.88,2.04,story)*(1-smoothstep(4.52,4.7,story))
+	if story>=0:
+		steam = story-4.58 if story>=4.58 else 1.0
 	if victory>0:
 		steam = 1.24-victory
 	if steam<0.7:
@@ -116,8 +158,9 @@ static func face(c,tint: Color,s: float,t: float,power: float,flare: float,victo
 			c.draw_circle(eye*s,radius*s,Color(1,0.04,0.13,(5-i)*(0.022+0.013*pulse+intensity*0.025)),true,-1,true)
 		c.draw_circle(eye*s,3.85*s,DARK,true,-1,true)
 		c.draw_circle(eye*s,3.1*s,RED,true,-1,true)
-		c.draw_circle(eye*s,(1.55+intensity)*s,Color("fff3a2"),true,-1,true)
-		c.draw_line(Vector2(4.5,-2)*s,Vector2(4.5+side*7.5,-5.7)*s,DARK,2.7*s,true)
+		var gaze := Vector2(1.38,0.1+1.15*sag(story))*stare
+		c.draw_circle((eye+gaze)*s,(1.55+intensity-0.46*shock)*s,Color("fff3a2"),true,-1,true)
+		c.draw_line(Vector2(4.5,-2-4*shock)*s,Vector2(4.5+side*7.5,-5.7+shock+side*stare)*s,DARK,2.7*s,true)
 	if intensity>0:
 		c.draw_line(Vector2(-3,-1)*s,Vector2(12+intensity*10,-1)*s,Color(1,0.55,0.26,intensity),1.3*s,true)
 	c.draw_ellipse(Vector2(4,4)*s,3.8*s,2.4*s,DARK,true,-1,true)

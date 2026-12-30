@@ -19,6 +19,7 @@ var volume := 1.0
 var shake := 1.0
 var flashes := 1.0
 var blood := true
+var beach_symbols := false
 var axis_ready := {}
 var menu_audio := preload("res://weapon_audio.gd").new()
 var next_tick := 0
@@ -45,6 +46,7 @@ func restore_preferences():
 		if value is float or value is int:
 			set(key,clampf(value,0,1))
 	blood = config.get_value("effects","blood",true)==true
+	beach_symbols = config.get_value("effects","beach_symbols",false)==true
 	for i in 4:
 		var row = config.get_value("players",str(i),[])
 		if row is Array and row.size()==3 and row[0] is String and row[1] is int and row[2] is int:
@@ -52,7 +54,7 @@ func restore_preferences():
 
 func save_preferences():
 	var config := ConfigFile.new()
-	for key in ["volume","shake","flashes","blood"]:
+	for key in ["volume","shake","flashes","blood","beach_symbols"]:
 		config.set_value("effects",key,get(key))
 	for i in 4:
 		config.set_value("players",str(i),looks[i])
@@ -164,7 +166,7 @@ func main_page():
 	var on_title: bool = lan!=null and lan.page=="title"
 	label("Sound & effects",498,57,32)
 	label("Saved on this computer",500,115,16,SOFT)
-	var warning := label("",500,433,16,Color.SALMON)
+	var warning := label("",500,457,16,Color.SALMON)
 	for key in ["volume","shake","flashes"]:
 		var y := 162+["volume","shake","flashes"].find(key)*68
 		label({"volume":"Effects volume","shake":"Screen shake","flashes":"Flash intensity"}[key],500,y,17)
@@ -183,7 +185,7 @@ func main_page():
 			if save_preferences()!=OK:
 				warning.text = "Could not save settings.")
 	var toggle := CheckButton.new()
-	toggle.position = Vector2(495,375)
+	toggle.position = Vector2(495,364)
 	toggle.size = Vector2(420,45)
 	toggle.text = "Cartoon blood and stains"
 	toggle.button_pressed = blood
@@ -191,6 +193,17 @@ func main_page():
 	bind_menu_sound(toggle)
 	toggle.toggled.connect(func(enabled):
 		blood = enabled
+		if save_preferences()!=OK:
+			warning.text = "Could not save settings.")
+	var symbols := CheckButton.new()
+	symbols.position = Vector2(495,410)
+	symbols.size = Vector2(420,42)
+	symbols.text = "Muscle Beach · Overlap symbols"
+	symbols.button_pressed = beach_symbols
+	panel.add_child(symbols)
+	bind_menu_sound(symbols)
+	symbols.toggled.connect(func(enabled):
+		beach_symbols = enabled
 		if save_preferences()!=OK:
 			warning.text = "Could not save settings.")
 	label("TREN FIGHTERS",37,33,16,GREEN)

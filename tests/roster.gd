@@ -33,10 +33,13 @@ func exercise(look: int, kind: int, side: int):
 	p.facing = side
 	await tick(a)
 	await tick(a)
-	p.idle_seconds = 4.25
+	p.idle_seconds = 5.6 if look==p.Gear.GOBLIN else 4.25
 	var signature: bool = look in [p.Gear.GOBLIN,p.Gear.SARM,p.Gear.EGO]
 	if signature:
 		check(p.signature_time()>1,"character routine started")
+	if look==p.Gear.GOBLIN:
+		check(p.Gear.GoblinArt.poke(p.signature_time())>0.99,"finger seals leak before pickup")
+		check(p.collider.shape.size==Vector2(26,64),"pump preserves collision size")
 	check(p.can_idle_pose(),"idle eligibility")
 	var w = a.spawn_weapon(kind,p.position-Vector2(0,24))
 	await tick(a,0,16)
@@ -93,13 +96,50 @@ func test_duet():
 	await tick(a)
 	kid.idle_seconds = 4.4
 	check(bro.nearby_beat()<0,"music still off")
-	kid.idle_seconds = 5.2
+	for t in [1.32,1.88,2.25]:
+		check(kid.SarmArt.charge(t)==1,"shaking and blowing cannot recharge earbud")
+	check(kid.SarmArt.charge(2.28)==2,"first forehead tap gives two bars")
+	check(kid.SarmArt.charge(2.57)==3,"second forehead tap gives three bars")
+	check(kid.SarmArt.charge(2.87)==4,"full charge before bass drop")
+	for launch in [false,true]:
+		check(kid.SarmArt.bud_position(5.05,launch).x < -25 if launch else kid.SarmArt.bud_position(5.05,launch)==kid.SarmArt.EAR,"catch only on launch")
+		check(kid.SarmArt.bud_position(5.9,launch)==kid.SarmArt.EAR,"earbud returned")
+	kid.idle_seconds = 3+kid.SarmArt.DROP+0.18
 	check(bro.nearby_beat()>0,"joins beat")
 	kid.position.x += 200
 	check(bro.nearby_beat()<0,"out of range")
 	kid.position.x -= 200
 	a.summon(kid,K.DUMBBELL)
 	check(bro.nearby_beat()<0,"pickup ends duet")
+	a.queue_free()
+	await physics_frame
+
+func test_belt():
+	label = "Ego Lifter belt"
+	var a = STAGE.instantiate()
+	root.add_child(a)
+	a.set_physics_process(false)
+	var ego = a.players[0]
+	var witness = a.players[1]
+	ego.look = ego.Gear.EGO
+	ego.position = Vector2(310,630)
+	witness.position = Vector2(425,630)
+	await tick(a)
+	await tick(a)
+	for look in [ego.Gear.BULK,ego.Gear.POWER]:
+		witness.look = look
+		var aim = witness.facing
+		ego.idle_seconds = 4.12
+		await tick(a)
+		check(witness.belt_spectator()==ego and witness.facing==aim,"watches without changing aim")
+		ego.idle_seconds = 6.5
+		ego.belt_record = true
+		await tick(a)
+		check(ego.signature_time()>3 and ego.stun<=0 and ego.collider.shape.size==Vector2(26,64),"PR faint stays cosmetic")
+		check(witness.belt_spectator()==null,"reaction ends before catch")
+		await tick(a,1)
+		check(ego.velocity.x>0 and ego.signature_time()<0,"movement interrupts faint")
+		ego.velocity = Vector2.ZERO
 	a.queue_free()
 	await physics_frame
 
@@ -148,6 +188,7 @@ func run():
 			print("PASS ",Arena.LOOKS[look]," all weapons, both directions")
 	await physics_frame
 	await test_duet()
+	await test_belt()
 	await test_replica()
 	print(cases," weapon scenarios plus replica checks, ",failed," failures")
 	quit(int(failed>0 or cases!=Arena.LOOKS.size()*K.size()*2))

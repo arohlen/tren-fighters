@@ -25,5 +25,8 @@ func run():
 	assert(music.playing and music.stream == music.GAMEPLAY and music.get_playback_position() > 0)
 	print("PASS music playback, loops, round continuity and menu resume")
 	game.queue_free()
-	await create_timer(0.2).timeout
+	# The mixer drains in wall time even when simulations use --fixed-fps.
+	var end := Time.get_ticks_msec()+200
+	while Time.get_ticks_msec()<end:
+		await process_frame
 	quit()

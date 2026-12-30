@@ -105,7 +105,7 @@ func title(note):
 	add_child(art)
 	panel = art
 	var actions := [lan.setup.bind("local"),lan.setup.bind("host"),lan.setup.bind("join"),
-		lan.setup.bind("custom"),get_node("/root/Settings").open_menu,get_tree().quit]
+		lan.setup.bind("custom"),get_node("/root/Settings").open_menu,lan.game.request_exit]
 	var titles := ["Local Play","Host LAN Game","Join LAN Game","Customize","Settings","Quit"]
 	if OS.has_feature("web"):
 		titles = ["Local Play","Create Online Room","Join Online Room","Customize","Settings"]

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tren Fighters Character Art"
+  short_description: "Design and review Tren Fighters characters and poses"
+  default_prompt: "Use $tren-character-art to review the selected character against the art bible and check the relevant Studio milestone."

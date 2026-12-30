@@ -1,7 +1,17 @@
 extends Node2D
 
+var weather
+
+func _ready():
+	if get_parent().layout==get_parent().BEACH:
+		weather = preload("res://beach_weather.gd").new()
+		add_child(weather)
+
 func _draw():
 	var layout: int = get_parent().layout
+	if layout==get_parent().BEACH:
+		draw_texture_rect(preload("res://muscle_beach.png"),Rect2(0,0,1280,720),false)
+		return
 	if layout!=0:
 		preload("res://scenery.gd").paint(self,layout)
 		return
