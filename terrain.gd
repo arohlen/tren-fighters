@@ -10,6 +10,8 @@ func advance(dt):
 	if arena.practice or not arena.hazards:
 		return
 	elapsed += dt
+	if arena.beach:
+		arena.beach.advance(dt)
 	if collapse>=0:
 		collapse += dt
 		gone = collapse>=0.85
@@ -59,6 +61,8 @@ func contacts():
 					arena.eliminate(p)
 
 func _draw():
+	if arena.beach:
+		return
 	var accent := Color(["ff72cc","ffb349","88faff","93ed91","ff8851"][arena.layout])
 	for i in bodies.size():
 		var special: bool = arena.hazards and ((arena.layout==2 and i==4) or (arena.layout==3 and i==8))

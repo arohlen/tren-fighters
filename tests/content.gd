@@ -25,7 +25,7 @@ func run():
 	check(not game.arena.hazards and game.arena.players[0].look==game.arena.Fighter.Gear.NATURAL,"local setup")
 	check(game.arena.Fighter.Gear.RASTA_TAM>=game.arena.LOOKS.size(),"conversion hat stays outside selectable roster")
 	game.seats = 4
-	for layout in 5:
+	for layout in game.arena.MAPS.size():
 		game.replace_stage(false,layout)
 		var a = game.arena
 		var t = a.terrain

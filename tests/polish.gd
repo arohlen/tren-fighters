@@ -42,7 +42,7 @@ func run():
 			node.value = 0
 		if node is CheckButton:
 			node.button_pressed = true
-			node.button_pressed = false
+			node.button_pressed = node.text.contains("Overlap symbols")
 	check(cues.has(&"menu_adjust"),"slider audio")
 	prefs.close_menu()
 	prefs.looks[0] = ["",0,0]
@@ -50,7 +50,9 @@ func run():
 	prefs.volume = 1
 	prefs.shake = 1
 	prefs.flashes = 1
+	prefs.beach_symbols = false
 	prefs.restore_preferences()
+	check(prefs.beach_symbols,"overlap symbols reload")
 	check(not prefs.blood and prefs.volume==0 and prefs.shake==0 and prefs.flashes==0,"preferences reload")
 	lan.setup("local")
 	ui.host_pressed(true)

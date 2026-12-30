@@ -21,12 +21,28 @@ var overlay := preload("res://scoreboard.gd").new()
 var rate := Engine.physics_ticks_per_second
 var lan := preload("res://lan.gd").new()
 var maps := range(Stage.MAPS.size())
+var closing := false
+
+func connect_exit():
+	if not OS.has_feature("web") and get_tree().current_scene==self:
+		get_tree().auto_accept_quit = false
+		get_window().close_requested.connect(request_exit)
+
+func request_exit():
+	if closing: return
+	closing = true
+	var tree := get_tree()
+	# Release playing audio while the mixer is still running. Leave the tree
+	# alive briefly so its final audio buffers can retire before engine exit.
+	tree.create_timer(0.2,true,false,true).timeout.connect(tree.quit)
+	queue_free()
 
 func _ready():
 	lan.name = "LAN"
 	add_child(lan)
 	add_child(overlay)
 	if launch_menu:
+		connect_exit.call_deferred()
 		lan.main_menu()
 		lan.open_invite()
 	else:
@@ -58,6 +74,8 @@ func replace_stage(practice: bool, selected := -1):
 	arena.layout = selected if selected>=0 else (0 if practice else next_map())
 	arena.seats = 2 if practice else seats
 	add_child(arena)
+	if arena.background.weather:
+		arena.background.weather.load_animation_cache()
 	arena.set_physics_process(practice)
 	if lan.online:
 		lan.configure_stage()

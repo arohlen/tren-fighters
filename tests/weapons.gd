@@ -68,6 +68,22 @@ func run():
 		if peak>1000 and peak<32767:
 			hashes[hash(data)] = true
 	check(hashes.size()==arena.sfx.LAYERS.size(),"distinct non-silent audio clips without clipping")
+	for kind in [K.NUGGET,K.RAGE]:
+		await reset()
+		cues.clear()
+		a.position.x = 310
+		arena.enabled = [kind]
+		for i in 12:
+			await physics_frame
+			a.step(DT,0,false,i==0)
+			arena.blocks[0].bump(a)
+		check(cues==[&"legend"] and arena.blocks[0].tier==2,"single legendary reveal "+K.keys()[kind])
+		if kind==K.NUGGET:
+			check(arena.blocks[0].flex,"Nugget always flexes")
+		var dropped = arena.weapons[0]
+		dropped.position = a.position-Vector2(0,24)
+		check(dropped.take(a) and cues.back()==&"grip","legendary grip "+K.keys()[kind])
+	await reset()
 	a.position.x = 310
 	arena.enabled = [K.PRE]
 	for i in 12:

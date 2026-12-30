@@ -73,7 +73,7 @@ func take(fighter) -> bool:
 	holder.item = self
 	if kind==Kind.NUGGET:
 		get_parent().nugget_taken(holder)
-	get_parent().sfx.play(&"pickup",-3.0)
+	get_parent().sfx.play(&"grip" if kind in [Kind.NUGGET,Kind.RAGE] else &"pickup",-3.0)
 	sync_grip()
 	return true
 
@@ -196,6 +196,9 @@ func paint_bar(p,neck: Vector2,body: Color):
 		var hand: Vector2 = center+axis*side*13
 		p.draw_circle(hand,5.5,INK,true,-1,true)
 		p.draw_circle(hand,4.4,body,true,-1,true)
+		var beach = p.get_parent().get("beach")
+		if beach and absf(axis.x)>0.5:
+			beach.grip(p,p,hand)
 		for i in 2:
 			var plate: Vector2 = center+axis*side*(48+i*7)
 			var height := 34-i*8
@@ -421,6 +424,11 @@ func _draw():
 		draw_set_transform(offset.rotated(holder.tumble-rotation),holder.tumble-rotation)
 		draw_circle(Vector2.ZERO,5,INK,true,-1,true)
 		draw_circle(Vector2.ZERO,4,holder.ink,true,-1,true)
+		if kind==Kind.PLATE: beach_grip(Vector2.ZERO)
+
+func beach_grip(at: Vector2):
+	var beach = holder.get_parent().get("beach")
+	if beach: beach.grip(self,holder,at)
 
 func draw_item():
 	if holder and kind==Kind.BARBELL:
@@ -452,6 +460,8 @@ func draw_item():
 				draw_line(face[4],face[5],BRIGHT,1.5,true)
 				draw_circle(Vector2.ZERO,7,INK)
 				draw_string(ThemeDB.fallback_font,Vector2(-8,3),"20",HORIZONTAL_ALIGNMENT_CENTER,16,9,BRIGHT)
+				draw_set_transform(Vector2.ZERO)
+				beach_grip(Vector2(6*holder.facing,-1))
 				return
 			var span := 34 if kind==Kind.BARBELL else 22
 			panel(-span,-2,span*2,5,BRIGHT)
@@ -473,6 +483,7 @@ func draw_item():
 			draw_line(Vector2(-6,-14),Vector2(6,-14),BRIGHT,1.5,true)
 			if holder:
 				draw_circle(Vector2(0,-13),4.4,holder.ink if holder.rage<=0 else Color("ff213c"),true,-1,true)
+				beach_grip(Vector2(0,-13))
 			var center := Vector2(0,6)
 			draw_circle(center,14,INK,true,-1,true)
 			draw_circle(center,12.5,c.darkened(0.42),true,-1,true)

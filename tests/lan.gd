@@ -29,6 +29,7 @@ func run():
 	if role=="host":
 		lan.screen.rows[0][0].text = "Host"
 		lan.screen.host_pressed()
+		if "--beach" in OS.get_cmdline_user_args(): game.maps = [game.Stage.BEACH]
 		if not lan.host:
 			await finish(game,1)
 			return
@@ -61,8 +62,12 @@ func run():
 				print("PASS ready seats ",lan.roster.size())
 				lan.begin()
 			continue
-		if lan.epoch==0:
+		if lan.epoch==0 or game.number==0:
 			continue
+		if "--beach" in OS.get_cmdline_user_args() and not game.arena.beach:
+			print("FAIL expected beach")
+			await finish(game,1)
+			return
 		if not launched:
 			print("PASS match started ",lan.active)
 			launched = true
@@ -93,8 +98,8 @@ func run():
 			local_ticks += 1
 			if role=="guest" and local_ticks in [12,64]:
 				var event := InputEventKey.new()
-				event.keycode = KEY_D
-				event.physical_keycode = KEY_D
+				event.keycode = game.arena.settings.bindings.slots[0][1]
+				event.physical_keycode = event.keycode
 				event.pressed = local_ticks==12
 				Input.parse_input_event(event)
 			if role=="host" and local_ticks==1:

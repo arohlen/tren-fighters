@@ -9,6 +9,7 @@ func _initialize():
 func setup_game():
 	var g = load("res://match.tscn").instantiate()
 	g.maps = [0]
+	g.get_node("Music").free()
 	root.add_child(g)
 	g.set_physics_process(false)
 	g.phase = g.Phase.PLAY

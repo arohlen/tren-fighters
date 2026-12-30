@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muscle Beach · Match review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1340px;padding:20px;background:#161622;color:#fff4db;font:16px/1.45 system-ui}h1{font-size:clamp(20px,3vw,34px);margin:0}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}header{justify-content:space-between}small,output{color:#ffcb6e;letter-spacing:1px;font-weight:700}button,select{font:inherit;background:#302d41;color:inherit;border:1px solid #62556a;border-radius:6px;padding:6px 12px;cursor:pointer}button:hover,button[aria-pressed=true]{color:#1a1b29;background:#ffca66}input{flex:1;min-width:100px;accent-color:#fca953}#frame{display:block;width:100%;aspect-ratio:16/9;background:#252439}#note{color:#c7c7d6;margin:4px 0;min-height:44px}output{min-width:5em}a{color:#6edfc7}
+</style>
+<header><h1>Muscle Beach <small> / MATCH REVIEW</small></h1><a href="../docs/maps/muscle-beach/READABILITY.md">Review notes</a></header>
+<nav id="modes"></nav>
+<img id="frame" alt="Captured match at 1280 × 720">
+<footer><button id="play">Play</button><input id="seek" aria-label="Sample" type="range" min="0" value="0"><output id="stamp"></output></footer>
+<nav id="jump"></nav>
+<p id="note"></p>
+<script>
+const el=id=>document.getElementById(id), pad=i=>String(i).padStart(3,'0')
+const modes=[
+['48 s loop',Array.from({length:384},(_,i)=>'loop-'+pad(i)),'Scenery sampled at 8 fps. The four fighters hold their positions. Their idle animations run on a separate clock.'],
+['Bag states',['disabled','enabled','outbound','inbound'],'Compare disabled and enabled at rest, then outward and dangerous return at the same angle. The camera is locked.'],
+['Clash',Array.from({length:20},(_,i)=>'swing-'+pad(i*8)),'Scripted movement, jump and punches with live bag physics. Look for the plate carrier when the barbell crosses the group.'],
+['Crowd',['mirrors','mirrors-clean'],'Identical fighter models. Compare the heads above the left platform with the contest on and off.'],
+['Equipment',['bench','gear','symbols','symbols-mirror','clash','clash-symbols'],'Compare grips with symbols off and on, then mirrored. The last two frames show the floor badges below the bag. G toggles grayscale.'],
+['Rower',['clash','clash-clean'],'Compare the same cluster with and without the flamingo.'],
+['Flashes',['flash','quiet'],'Camera flash preference versus zero. The foreground fighter can cover the first camera.'],
+['Round',['countdown','result'],'Opening overlay and a staged round win.'],
+['Focus',['peak-raw','peak-focus','board-raw','board-focus','rivals-raw','rivals-focus','cross-288','cross-245','cross-206','cross-171','cross-127','cross-83','empty-raw','empty-focus'],'Original vs steady 10% tint. Watch the distant rival during the crossing.']]
+let active=0, timer
+const seek=el('seek'), frame=el('frame')
+function stop(){clearInterval(timer);timer=null;el('play').textContent='Play'}
+function show(i){
+ const list=modes[active][1]; i=(i+list.length)%list.length;seek.value=i
+ frame.src='../.godot/beach-review/'+list[i]+'.png'
+ el('stamp').textContent=active===0?(i/8).toFixed(3)+' s':active===2?(i/15).toFixed(2)+' s':list[i]
+}
+function button(parent,label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;el(parent).append(b)}
+function mode(k){
+ stop();active=k;seek.max=modes[k][1].length-1
+ ;[...el('modes').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===k))
+ el('note').textContent=modes[k][2];el('jump').replaceChildren()
+ const links=k===0?Object.entries({'Lift':2,'Bench':11.25,'Flamingo':15.75,'Rivals':21,'Janitor':26.25,'Exit':29.625,'Chase':36.375,'Photo':43.25}).map(([s,t])=>[s,t*8]):k===2?[]:modes[k][1].map((s,i)=>[s,i])
+ links.forEach(([s,i])=>button('jump',s,()=>{stop();show(i)}));show(0)
+}
+modes.forEach(([s],i)=>button('modes',s,()=>mode(i)))
+frame.onerror=()=>el('note').textContent='Capture missing. Run tests/beach_review.gd with graphics at 1280 × 720 first.'
+seek.oninput=()=>{stop();show(+seek.value)}
+el('play').onclick=()=>{if(timer)return stop();el('play').textContent='Pause';timer=setInterval(()=>show(+seek.value+1),active===0?125:active===2?67:1100)}
+document.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();stop();show(+seek.value+(e.key==='ArrowLeft'?-1:1))}}
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='g')frame.style.filter=frame.style.filter?'':'grayscale(100%)'})
+mode(location.hash==='#focus'?8:location.hash==='#gear'?4:location.hash==='#bag'?1:0)
+if(location.hash==='#focus')show(1)
+if(location.hash==='#gear')show(2)
+</script></html>

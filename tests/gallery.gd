@@ -33,7 +33,8 @@ func run():
 		p.step(0.008,0,false,false)
 		p.set_physics_process(false)
 		root.canvas_transform = Transform2D(0.0,Vector2.ONE*2.35,0.0,Vector2(171,247)-p.position*2.35)
-		for frame in (148 if animate else 1):
+		var win_frame := 135 if look in [p.Gear.SARM,p.Gear.EGO] else 110
+		for frame in (win_frame+38 if animate else 1):
 			p.queue_redraw()
 			await RenderingServer.frame_post_draw
 			var img := root.get_texture().get_image().get_region(Rect2i(0,0,360,270))
@@ -42,8 +43,12 @@ func run():
 			if animate:
 				save(img,"%02d-%03d"%[look,frame])
 				if frame==0: p.idle_seconds = 2.85
-				if frame==110: p.victory = 1.8
+				if frame==win_frame: p.victory = 1.8
 				p._physics_process(0.05)
+				if look==p.Gear.SARM:
+					p.bud_launch = "--launch" in OS.get_cmdline_user_args()
+				if look==p.Gear.EGO:
+					p.belt_record = "--record" in OS.get_cmdline_user_args()
 				p.age += 0.05
 		p.idle_seconds = 0
 		p.victory = 0

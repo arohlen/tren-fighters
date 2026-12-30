@@ -9,7 +9,9 @@ var conversion := preload("res://nugget/conversion.gd").new()
 var previous := [0,0,0,0]
 const COLORS = [Color("35f5cf"),Color("ff596f"),Color("ffd358"),Color("9fb5ff")]
 const NAMES = ["MINT","CORAL","GOLD","IRIS"]
-const MAPS = ["ROOFTOPS","FACTORY","SKY HIGH","WAREHOUSE","VOLCANO"]
+const BEACH = 5
+const MAPS = ["ROOFTOPS","FACTORY","SKY HIGH","WAREHOUSE","VOLCANO","MUSCLE BEACH"]
+var beach
 const LOOKS = ["Classic","Gym Bro","Tren Goblin","SARM Goblin","Ego Lifter","Pre-Workout Addict","Influencer","Old School","Powerlifter","The Natural","Gym Rat","The Bulk","Cutting Phase","Leg Day Skipper","Protein King"]
 var hazards := true
 var terrain := preload("res://terrain.gd").new()
@@ -69,6 +71,16 @@ func _ready():
 		solid_count = 4
 		points = [Vector2(295,485),Vector2(985,485),Vector2(340,270),Vector2(940,270)]
 		spawns = [Vector2(370,610),Vector2(910,610),Vector2(165,450),Vector2(1115,450)]
+	elif layout==BEACH:
+		beach = preload("res://muscle_beach.gd").new()
+		beach.z_index = -1
+		add_child(beach)
+		var ambience := preload("res://beach_audio.gd").new()
+		ambience.name = "BeachAudio"
+		add_child(ambience)
+		ledges = beach.LEDGES.duplicate()
+		points = [Vector2(190,363),Vector2(820,490),Vector2(460,490),Vector2(982,250)]
+		spawns = [Vector2(368,627),Vector2(912,627),Vector2(282,500),Vector2(890,387)]
 	if not practice:
 		spawns = spawns.slice(0,seats)
 		spawns.shuffle()
@@ -110,6 +122,8 @@ func _ready():
 		fighter.collision_mask = 3
 		players.append(fighter)
 		add_child(fighter)
+		if beach:
+			beach.light_fighter(fighter)
 	add_child(conversion)
 
 const NEUTRAL = [0.0,0,Vector2.ZERO]
@@ -230,6 +244,11 @@ func fade(node):
 	tween.tween_callback(node.queue_free)
 
 func ring(point,radius,color):
+	for block in blocks:
+		if block.position==point:
+			var flex: bool = radius==block.FLEX_RADIUS
+			var rarity: int = 2 if flex else block.RING_SIZES.find(int(radius))
+			if rarity>=0: block.reveal(rarity,flex)
 	effect.emit(point,radius,color)
 	if radius>=110:
 		fx.burst(point,"blast")
@@ -260,6 +279,8 @@ func resolve():
 		if kind == Fighter.Strike.NONE:
 			continue
 		var point: Vector2 = attacker.position + Vector2(0,-23 if attacker.low else -38)+Vector2(30*attacker.facing,0).rotated(attacker.overswing)
+		if beach and hazards:
+			beach.strike(point,attacker.facing)
 		for target in players:
 			if target == attacker or target.dead or target.protection > 0:
 				continue

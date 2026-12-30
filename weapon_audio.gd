@@ -40,16 +40,19 @@ const LAYERS := {
 	&"roar": [[0,860,240,54,.85,1.1,.22,16],[42,850,483,113,.42,.42,.3,36]],
 	&"shatter": [[0,260,1200,240,.3,1,.9,1],[33,315,2700,1720,.17,.5,.9,2]],
 	&"rare": [[0,230,880,880,.4,0,0,1],[78,380,1320,1320,.34,0,0,3]],
-	&"legend": [[0,510,200,45,.89,1,.25,3],[22,720,660,660,.35,0,0,4],[110,640,987,987,.35,0,0,4]],
+	&"legend": [[0,245,206,64,.72,.74,.18,2],[8,110,610,408,.18,.55,.42,2],[56,270,1220,1190,.24,.14,.53,2],[62,320,1910,1870,.11,.08,.51,2],[93,185,170,99,.27,.39,.12,4]],
+	&"latch": [[0,54,2470,2180,.14,.83,.68,1],[39,110,186,115,.32,.94,.33,1],[43,95,1650,1610,.19,.3,.55,1]],
 	&"clang": [[0,74,311,105,.42,.8,.86,1],[0,320,1770,1720,.27,0,0,1],[4,213,2840,2820,.15,0,0,1]],
 	&"throw": [[0,150,490,128,.15,.96,.29,36]],
 	&"hit": [[0,118,246,65,.58,.64,.34,1]],
+	&"grip": [[0,98,253,112,.54,.42,.19,2],[13,86,0,0,0,.52,.33,8],[32,138,924,865,.085,.12,.28,2]],
 	&"pickup": [[0,74,625,720,.26,.23,.55,1],[47,115,1070,1220,.31,0,0,1]]
 }
 
 static var clips := {}
 var voices: Array[AudioStreamPlayer] = []
 var cursor := 0
+var last_latch_ms := -100
 var variation := RandomNumberGenerator.new()
 
 func _ready():
@@ -65,6 +68,13 @@ func _ready():
 func play(cue: StringName, gain_db := 0.0):
 	triggered.emit(cue)
 	play_local(cue,gain_db)
+
+func play_latch():
+	# Several cases can reset together, especially in a guest snapshot.
+	var now := Time.get_ticks_msec()
+	if now-last_latch_ms<80: return
+	last_latch_ms = now
+	play_local(&"latch",-8.0)
 
 func play_local(cue: StringName, gain_db := 0.0):
 	var volume: float = get_node("/root/Settings").volume

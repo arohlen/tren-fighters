@@ -2,7 +2,7 @@ extends Node
 
 const PORT := 28760
 const DISCOVERY := 28761
-const MAGIC := "TREN/6"
+const MAGIC := "TREN/7"
 const Stage = preload("res://arena.gd")
 var page := ""
 var opened := false

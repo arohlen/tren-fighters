@@ -13,7 +13,11 @@ elif [ ! -f .godot/web_release.zip ]; then
   echo "Install Godot $version export templates or set WEB_TEMPLATE to web_nothreads_release.zip." >&2
   exit 1
 fi
+if [ -f beach_frames.bin ]; then
+  "$godot" --headless --path . --script tests/beach_cache_check.gd
+fi
 "$godot" --headless --path . --log-file "$PWD/.godot/web-export.log" --export-release Web "$PWD/$stage/index.html"
+node server/split-pack.mjs "$stage"
 # Keep the engine below the Workers static asset size limit.
 gzip -f "$stage/index.wasm"
 mv "$stage/index.wasm.gz" "$out/engine.gz"
